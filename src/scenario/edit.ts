@@ -1,5 +1,5 @@
-/** Adding, changing and deleting the player-controlled actions of a scenario, without mutating it. */
-import type { PlayerCell, Scenario } from './scenario'
+/** Adding, changing and deleting a scenario's player actions and forbidden intervals, without mutating it. */
+import type { Interval, PlayerCell, Scenario } from './scenario'
 
 /** Which action of a scenario: a fish's entry, or a soldier action by its position in its list. */
 export type ActionRef =
@@ -95,4 +95,30 @@ export function addAction(scenario: Scenario, action: NewAction): Scenario {
   }
   const key = listOf(action.type)
   return { ...scenario, [key]: [...scenario[key], { tick: action.tick, cell: action.cell }] }
+}
+
+/** `scenario` without the actions the planner added. */
+export function clearPlanned(scenario: Scenario): Scenario {
+  return {
+    ...scenario,
+    placeSoldier: scenario.placeSoldier.filter((a) => !a.planned),
+    removeSoldier: scenario.removeSoldier.filter((a) => !a.planned),
+  }
+}
+
+/** Which list of forbidden intervals: where the planner may not place, or may not remove. */
+export type ForbidKind = 'place' | 'remove'
+
+const forbidList = (kind: ForbidKind) => (kind === 'place' ? 'forbidPlace' : 'forbidRemove')
+
+/** `scenario` with `interval` appended to the forbidden intervals of `kind`. */
+export function addForbid(scenario: Scenario, kind: ForbidKind, interval: Interval): Scenario {
+  const key = forbidList(kind)
+  return { ...scenario, [key]: [...scenario[key], interval] }
+}
+
+/** `scenario` without the forbidden interval of `kind` at `index`. */
+export function deleteForbid(scenario: Scenario, kind: ForbidKind, index: number): Scenario {
+  const key = forbidList(kind)
+  return { ...scenario, [key]: scenario[key].filter((_, i) => i !== index) }
 }

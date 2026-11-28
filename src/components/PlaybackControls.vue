@@ -53,10 +53,12 @@ function reset() {
 }
 
 onBeforeUnmount(stop)
+
+defineExpose({ togglePlay, reset })
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
+  <div data-tour="playback" class="flex items-center gap-2">
     <button
       data-testid="reset"
       aria-label="重設"

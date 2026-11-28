@@ -60,6 +60,8 @@ export type TraceEvent =
       kind: 'place' | 'remove' | 'placeInvalid' | 'removeInvalid'
       cell: WaterCellId
       index: number
+      /** Set when the planner added the action. */
+      planned?: true
     }
   /** A note from the input; `index` is its position in the input's notes. */
   | { kind: 'note'; text: string; index: number }

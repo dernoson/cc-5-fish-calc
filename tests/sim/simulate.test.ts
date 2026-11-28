@@ -28,6 +28,8 @@ const scenario = (s: Partial<Scenario>): Scenario => ({
   placeSoldier: [],
   removeSoldier: [],
   notes: [],
+  forbidPlace: [],
+  forbidRemove: [],
   ...s,
 })
 

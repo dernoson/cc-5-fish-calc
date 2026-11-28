@@ -13,7 +13,7 @@ function detail(e: EnemyState): string {
 </script>
 
 <template>
-  <table class="w-full text-left text-sm">
+  <table data-tour="fish" class="w-full text-left text-sm">
     <thead class="text-xs text-slate-500">
       <tr>
         <th class="py-1 pr-3 font-medium">魚（位置）</th>
@@ -25,7 +25,10 @@ function detail(e: EnemyState): string {
         <td data-testid="fish" class="py-1 pr-3 font-mono">
           {{ e.id }}<template v-if="e.cell">（{{ e.cell }}）</template>
         </td>
-        <td data-testid="phase" class="py-1">
+        <td
+          data-testid="phase"
+          :class="['py-1', e.phase === 'arrived' ? 'font-semibold text-red-600' : '']"
+        >
           {{ PHASE_LABEL[e.phase] }}<span class="text-slate-500">{{ detail(e) }}</span>
         </td>
       </tr>

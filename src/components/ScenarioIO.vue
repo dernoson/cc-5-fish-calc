@@ -36,7 +36,7 @@ function exportFile() {
 </script>
 
 <template>
-  <div class="flex flex-col items-end gap-1">
+  <div data-tour="io" class="flex flex-col items-end gap-1">
     <div class="flex gap-2">
       <button
         data-testid="import"

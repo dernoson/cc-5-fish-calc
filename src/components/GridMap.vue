@@ -72,6 +72,7 @@ function enemyDetail(e: EnemyState): string {
 
 <template>
   <div
+    data-tour="map"
     class="relative grid grid-cols-[repeat(2,minmax(0,10rem))] grid-rows-[repeat(2,10rem)] overflow-hidden rounded-lg border border-slate-300"
   >
     <section
