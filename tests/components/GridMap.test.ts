@@ -61,6 +61,22 @@ describe('GridMap', () => {
     expect(w.get('[data-cell="D"] [data-testid="enemy"]').text()).toContain('F1')
   })
 
+  it('GridMap shall list the fish in the water of a cell nearest to their next attempt first, then the rest.', () => {
+    const frame = makeFrame({
+      enemies: [
+        { id: 'F1', phase: 'walking', cell: 'B' },
+        { id: 'F2', phase: 'inWater', cell: 'B', progress: { done: 30, total: 120 } },
+        { id: 'F3', phase: 'inWater', cell: 'B', progress: { done: 110, total: 120 } },
+        { id: 'F4', phase: 'inWater', cell: 'B', progress: { done: 70, total: 120 } },
+      ],
+    })
+    const w = mount(GridMap, { props: { frame } })
+    const ids = w
+      .findAll('[data-cell="B"] [data-testid="enemy"]')
+      .map((e) => e.text().split(' ')[0])
+    expect(ids).toEqual(['F3', 'F4', 'F2', 'F1'])
+  })
+
   it('GridMap shall show each fish inside the cell it occupies.', () => {
     const frame = makeFrame({
       enemies: [

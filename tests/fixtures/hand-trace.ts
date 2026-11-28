@@ -1,5 +1,21 @@
 /** The hand-derived four-fish trace from plan 0002, kept as the simulator's reference answer. */
-import type { EnemyState, Frame, MarkKind, Trace, WaterCellId } from '../../src/trace/types'
+import type { CellId, Frame, MarkKind, WaterCellId } from '../../src/trace/types'
+
+/** A fish as written by hand in plan 0002, which still had a `waiting` phase. */
+type HandEnemy = {
+  id: string
+  phase: string
+  cell: CellId | null
+  target?: WaterCellId
+  progress?: { done: number; total: number }
+  retryAt?: number
+}
+
+/** A frame as written by hand in plan 0002, with its narration kept as plain text. */
+type HandFrame = Omit<Frame, 'events' | 'enemies'> & {
+  enemies: HandEnemy[]
+  events: { actor: string; text: string; cell?: string; highlight?: boolean }[]
+}
 
 type Mark = MarkKind | null
 
@@ -12,38 +28,38 @@ const cells = (a: Mark, b: Mark, c: Mark): Frame['cells'] => ({
   Y: { mark: 'soldier' },
 })
 
-const pending = (id: string): EnemyState => ({ id, phase: 'pending', cell: null })
-const entering = (id: string, cell: WaterCellId): EnemyState => ({
+const pending = (id: string): HandEnemy => ({ id, phase: 'pending', cell: null })
+const entering = (id: string, cell: WaterCellId): HandEnemy => ({
   id,
   phase: 'entering',
   cell,
   progress: { done: 0, total: 8 },
 })
-const inWater = (id: string, cell: WaterCellId): EnemyState => ({ id, phase: 'inWater', cell })
-const swimming = (id: string, cell: WaterCellId, target: WaterCellId): EnemyState => ({
+const inWater = (id: string, cell: WaterCellId): HandEnemy => ({ id, phase: 'inWater', cell })
+const swimming = (id: string, cell: WaterCellId, target: WaterCellId): HandEnemy => ({
   id,
   phase: 'swimming',
   cell,
   target,
 })
-const waiting = (id: string, cell: WaterCellId, retryAt: number): EnemyState => ({
+const waiting = (id: string, cell: WaterCellId, retryAt: number): HandEnemy => ({
   id,
   phase: 'waiting',
   cell,
   retryAt,
 })
-const walking = (id: string, cell: EnemyState['cell']): EnemyState => ({
+const walking = (id: string, cell: HandEnemy['cell']): HandEnemy => ({
   id,
   phase: 'walking',
   cell,
 })
-const arrived = (id: string): EnemyState => ({ id, phase: 'arrived', cell: 'Y' })
+const arrived = (id: string): HandEnemy => ({ id, phase: 'arrived', cell: 'Y' })
 
 const P2 = pending('F2')
 const P3 = pending('F3')
 const P4 = pending('F4')
 
-const frames: Frame[] = [
+const frames: HandFrame[] = [
   {
     tick: 0,
     cells: cells(null, null, 'occupy'),
@@ -271,7 +287,7 @@ const frames: Frame[] = [
   },
 ]
 
-export const handTrace: Trace = {
+export const handTrace = {
   title: '範例：四條魚',
   description:
     '玩家的兵搶先落在 F1 的游動目的格，F1 卡死；F2 帶來的魚被 F1 領走，卡死轉移到 F2。之後 B 被兵佔住，F1 後退不成而出水再入水；F4 踩著 B 的兵與 A 的魚走上 Y，出水的 F3 也跟著走上 Y。',

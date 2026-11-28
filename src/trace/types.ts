@@ -22,8 +22,7 @@ export interface CellState {
 }
 
 /** What a fish is doing at one tick. */
-export type EnemyPhase =
-  'pending' | 'walking' | 'entering' | 'inWater' | 'swimming' | 'waiting' | 'arrived'
+export type EnemyPhase = 'pending' | 'walking' | 'entering' | 'inWater' | 'swimming' | 'arrived'
 
 /** One fish at one tick. */
 export interface EnemyState {
@@ -34,21 +33,25 @@ export interface EnemyState {
   cell: CellId | null
   /** Destination cell, present only while `swimming`: the check has passed, the 魚 not yet placed. */
   target?: WaterCellId
-  /** Ticks elapsed and required, present only while `entering`. */
+  /**
+   * Ticks elapsed and required: of entering the water (out of 8) while `entering`,
+   * or since the last swim attempt (out of 120) while `inWater`.
+   */
   progress?: { done: number; total: number }
-  /** Tick of the next attempt, present only while `waiting`. */
-  retryAt?: number
 }
 
 /** Something that happened at a frame's tick. */
-export interface TraceEvent {
-  /** A fish id, `player`, or `note` for narration. */
-  actor: string
-  text: string
-  cell?: CellId
-  /** True for a key moment: the race taking effect, a stuck fish changing, an exit from the water, a failure. */
-  highlight?: boolean
-}
+export type TraceEvent =
+  /** A fish starts or finishes entering the water, fails a swim attempt, or walks onto a cell. */
+  | { kind: 'enterStart' | 'enterDone' | 'swimFail' | 'walk'; fish: string; cell: CellId }
+  /** A swim check passes, or a fish leaves the water onto land. */
+  | { kind: 'swimOk' | 'exit'; fish: string; from: CellId; to: CellId }
+  /** A swimming fish reaches its target; `marked` is false when another mark got there first. */
+  | { kind: 'swimArrive'; fish: string; cell: CellId; marked: boolean }
+  /** A fish reaches Y: a failure. */
+  | { kind: 'arrived'; fish: string }
+  /** A player action, or one that had no effect. */
+  | { kind: 'place' | 'remove' | 'placeInvalid' | 'removeInvalid'; cell: WaterCellId }
 
 /** Full snapshot at one tick; frames are only recorded for ticks with events. */
 export interface Frame {
