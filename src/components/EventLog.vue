@@ -81,14 +81,18 @@ function startEdit(r: LogRow) {
     editCell.value = r.event.cell as PlayerCell
 }
 
+/** True when a note being added or edited would have no text. */
+const blank = (text: string) => text.trim() === ''
+
 function saveEdit(r: LogRow) {
   const action = actionOf(r.event)!
+  if (action.type === 'note' && blank(editText.value)) return
   const tick = Math.max(0, Math.floor(Number(editTick.value)))
   const change =
     action.type === 'enter'
       ? { tick }
       : action.type === 'note'
-        ? { tick, text: editText.value }
+        ? { tick, text: editText.value.trim() }
         : { tick, cell: editCell.value }
   emit('update-action', action, change)
   editing.value = null
@@ -99,14 +103,17 @@ const addTick = ref<string>('')
 const addCell = ref<PlayerCell>('B')
 const addText = ref('')
 
+const addBlocked = computed(() => addType.value === 'note' && blank(addText.value))
+
 function submitAdd() {
+  if (addBlocked.value) return
   const raw = String(addTick.value).trim()
   const tick = raw === '' ? props.tick : Math.max(0, Math.floor(Number(raw)))
   const action: NewAction =
     addType.value === 'enter'
       ? { type: 'enter', tick }
       : addType.value === 'note'
-        ? { type: 'note', tick, text: addText.value }
+        ? { type: 'note', tick, text: addText.value.trim() }
         : { type: addType.value, tick, cell: addCell.value }
   emit('add-action', action)
   addTick.value = ''
@@ -177,7 +184,8 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
       </select>
       <button
         data-testid="add-submit"
-        class="rounded bg-slate-800 px-2 py-0.5 text-white"
+        class="rounded bg-slate-800 px-2 py-0.5 text-white disabled:opacity-40"
+        :disabled="addBlocked"
         @click="submitAdd"
       >
         新增
@@ -214,7 +222,8 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
           </select>
           <button
             data-testid="edit-save"
-            class="rounded bg-slate-800 px-2 py-0.5 text-white"
+            class="rounded bg-slate-800 px-2 py-0.5 text-white disabled:opacity-40"
+            :disabled="actionOf(item.row.event)?.type === 'note' && blank(editText)"
             @click="saveEdit(item.row)"
           >
             儲存

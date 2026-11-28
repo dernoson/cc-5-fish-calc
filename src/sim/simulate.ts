@@ -17,9 +17,42 @@ export const DEFAULT_HORIZON = 600
 
 const ENTER_TICKS = 8
 const ATTEMPT_TICKS = 120
+/** Ticks to walk one cell's length, straight or turning alike. */
 const WALK_TICKS = 18
-/** From the centre of a land cell to the edge of the next: half a cell. */
-const HALF_WALK_TICKS = WALK_TICKS / 2
+
+/** A straight walk in cell units (A's top-left corner at the origin) and the cell edges it crosses. */
+interface WalkPath {
+  from: [number, number]
+  to: [number, number]
+  /** Each cell entered on the way, with the distance from `from` to its edge. */
+  crossings: [CellId, number][]
+}
+
+/** From C's right edge to A's top edge: crosses into B, A and Y at edge midpoints. */
+const ENTRY_WALK: WalkPath = {
+  from: [2, 1.5],
+  to: [0.5, 0],
+  crossings: [
+    ['B', 0.5 * Math.SQRT2],
+    ['A', Math.SQRT2],
+    ['Y', 1.5 * Math.SQRT2],
+  ],
+}
+
+/** From the centre of D, where a fish lands on leaving the water, straight up to A's top edge. */
+const EXIT_WALK: WalkPath = {
+  from: [0.5, 1.5],
+  to: [0.5, 0],
+  crossings: [
+    ['A', 0.5],
+    ['Y', 1.5],
+  ],
+}
+
+const lengthOf = (p: WalkPath) => Math.hypot(p.to[0] - p.from[0], p.to[1] - p.from[1])
+
+/** The first whole tick at or past a crossing `distance` cells along a walk. */
+const crossingTicks = (distance: number) => Math.ceil(distance * WALK_TICKS - 1e-9)
 
 type Action =
   { kind: 'edge'; cell: CellId } | { kind: 'entered' } | { kind: 'arrive' } | { kind: 'attempt' }
@@ -33,6 +66,8 @@ interface Fish {
   nextAttempt: number
   /** Tick the fish started entering the water, while `entering`. */
   enteringSince: number
+  /** The walk under way, its start tick, and the next crossing to reach. */
+  walk?: { path: WalkPath; start: number; next: number }
   due: number | null
   action: Action | null
 }
@@ -72,11 +107,20 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
     f.action = action
   }
 
+  /** Schedules the next crossing of the walk under way. */
+  function walkOn(f: Fish) {
+    const w = f.walk!
+    const [cell, distance] = w.path.crossings[w.next++]!
+    schedule(f, w.start + crossingTicks(distance), { kind: 'edge', cell })
+  }
+
   function atEdge(f: Fish, t: number, cell: CellId) {
-    if (f.phase === 'pending') events.push({ kind: 'enter', fish: f.id })
+    const entering = f.phase === 'pending'
+    if (entering) events.push({ kind: 'enter', fish: f.id })
     if (cell === 'Y') {
       f.phase = 'arrived'
       f.cell = 'Y'
+      f.walk = undefined
       schedule(f, null, null)
       events.push({ kind: 'arrived', fish: f.id })
       return
@@ -86,12 +130,14 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
       marks[cell] = 'occupy'
       f.phase = 'entering'
       f.enteringSince = t
+      f.walk = undefined
       schedule(f, t + ENTER_TICKS, { kind: 'entered' })
       events.push({ kind: 'enterStart', fish: f.id, cell })
       return
     }
     f.phase = 'walking'
-    schedule(f, t + WALK_TICKS, { kind: 'edge', cell: moveOrder(cell)[0]! })
+    if (entering) f.walk = { path: ENTRY_WALK, start: t, next: 0 }
+    walkOn(f)
     events.push({ kind: 'walk', fish: f.id, cell })
   }
 
@@ -118,10 +164,12 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
           events.push({ kind: 'swimOk', fish: f.id, from: cell, to: next })
           return
         }
+        // The only land cell is D, so every exit lands at D's centre.
         marks[cell] = null
         f.phase = 'walking'
         f.cell = next
-        schedule(f, t + HALF_WALK_TICKS, { kind: 'edge', cell: moveOrder(next)[0]! })
+        f.walk = { path: EXIT_WALK, start: t, next: 0 }
+        walkOn(f)
         events.push({ kind: 'exit', fish: f.id, from: cell, to: next })
         return
       }
@@ -165,6 +213,10 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
       const e: EnemyState = { id: f.id, phase: f.phase, cell: f.cell }
       if (f.phase === 'swimming' && f.target) e.target = f.target
       if (f.phase === 'entering') e.progress = { done: t - f.enteringSince, total: ENTER_TICKS }
+      if (f.phase === 'walking' && f.walk) {
+        const { path, start } = f.walk
+        e.walk = { from: path.from, to: path.to, start, end: start + lengthOf(path) * WALK_TICKS }
+      }
       if (f.phase === 'inWater')
         e.progress = { done: t - (f.nextAttempt - ATTEMPT_TICKS), total: ATTEMPT_TICKS }
       return e

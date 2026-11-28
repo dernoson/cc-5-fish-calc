@@ -169,6 +169,30 @@ describe('EventLog', () => {
       expect(w.emitted('add-action')).toEqual([[{ type: 'note', tick: 25, text: '新的註解' }]])
     })
 
+    it('While the note text is blank, EventLog shall disable adding the note.', async () => {
+      const w = mount(EventLog, { props })
+      await w.get('[data-testid="add-type"]').setValue('note')
+      await w.get('[data-testid="add-text"]').setValue('   ')
+      expect(w.get('[data-testid="add-submit"]').attributes('disabled')).toBeDefined()
+      await w.get('[data-testid="add-submit"]').trigger('click')
+      expect(w.emitted('add-action')).toBeUndefined()
+    })
+
+    it('While an edited note is blank, EventLog shall disable saving it.', async () => {
+      const w = mount(EventLog, { props })
+      await w.findAll('[data-testid="edit"]')[2]!.trigger('click')
+      await w.get('[data-testid="edit-text"]').setValue('')
+      expect(w.get('[data-testid="edit-save"]').attributes('disabled')).toBeDefined()
+    })
+
+    it('When a note is added, EventLog shall trim the spaces around its text.', async () => {
+      const w = mount(EventLog, { props })
+      await w.get('[data-testid="add-type"]').setValue('note')
+      await w.get('[data-testid="add-text"]').setValue('  看這裡  ')
+      await w.get('[data-testid="add-submit"]').trigger('click')
+      expect(w.emitted('add-action')).toEqual([[{ type: 'note', tick: 25, text: '看這裡' }]])
+    })
+
     it('When the add bar is submitted, EventLog shall emit add-action at the current tick by default.', async () => {
       const w = mount(EventLog, { props })
       await w.get('[data-testid="add-type"]').setValue('remove')
