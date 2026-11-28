@@ -97,6 +97,15 @@ export function addAction(scenario: Scenario, action: NewAction): Scenario {
   return { ...scenario, [key]: [...scenario[key], { tick: action.tick, cell: action.cell }] }
 }
 
+/** `scenario` without the actions the planner added. */
+export function clearPlanned(scenario: Scenario): Scenario {
+  return {
+    ...scenario,
+    placeSoldier: scenario.placeSoldier.filter((a) => !a.planned),
+    removeSoldier: scenario.removeSoldier.filter((a) => !a.planned),
+  }
+}
+
 /** Which list of forbidden intervals: where the planner may not place, or may not remove. */
 export type ForbidKind = 'place' | 'remove'
 

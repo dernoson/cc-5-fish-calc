@@ -7,6 +7,8 @@ export type PlayerCell = 'A' | 'B' | 'C'
 export interface SoldierAction {
   tick: number
   cell: PlayerCell
+  /** Set on actions the planner added; planning again replaces them. */
+  planned?: true
 }
 
 /** A note shown in the event log at a tick; it does not affect the simulation. */
@@ -63,7 +65,14 @@ function actionsAt(root: Record<string, unknown>, key: string): SoldierAction[] 
     if (!isRecord(a)) throw new FieldError(`${path} 必須是物件`)
     if (typeof a.cell !== 'string' || !PLAYER_CELLS.includes(a.cell))
       throw new FieldError(`${path}.cell 必須是 A、B 或 C`)
-    return { tick: tickAt(a.tick, `${path}.tick`), cell: a.cell as PlayerCell }
+    if (a.planned !== undefined && typeof a.planned !== 'boolean')
+      throw new FieldError(`${path}.planned 必須是 true 或 false`)
+    const action: SoldierAction = {
+      tick: tickAt(a.tick, `${path}.tick`),
+      cell: a.cell as PlayerCell,
+    }
+    if (a.planned) action.planned = true
+    return action
   })
 }
 

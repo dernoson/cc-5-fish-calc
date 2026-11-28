@@ -96,8 +96,8 @@ export interface Decision {
 
 /** What the player does in one tick, with each action's position in its list. */
 interface TickInputs {
-  place: { cell: PlayerCell; index: number }[]
-  remove: { cell: PlayerCell; index: number }[]
+  place: { cell: PlayerCell; index: number; planned: boolean }[]
+  remove: { cell: PlayerCell; index: number; planned: boolean }[]
   notes: { text: string; index: number }[]
 }
 
@@ -169,8 +169,8 @@ export class Simulation {
       .map((x) => x.i)
     sim.orderPos = []
     sim.order.forEach((fi, pos) => (sim.orderPos[fi] = pos))
-    for (const a of scenario.placeSoldier) sim.addAction({ kind: 'place', ...a })
-    for (const a of scenario.removeSoldier) sim.addAction({ kind: 'remove', ...a })
+    for (const a of scenario.placeSoldier) sim.addAction({ kind: 'place', ...a }, a.planned)
+    for (const a of scenario.removeSoldier) sim.addAction({ kind: 'remove', ...a }, a.planned)
     scenario.notes.forEach(({ tick, text }, index) => sim.entry(tick).notes.push({ text, index }))
     return sim
   }
@@ -198,11 +198,11 @@ export class Simulation {
   }
 
   /** Adds a player action at a tick not yet processed; its event index follows the existing ones. */
-  addAction(a: PlayerAction): void {
+  addAction(a: PlayerAction, planned = false): void {
     if (a.tick <= this.tick) throw new Error(`action at ${a.tick} is not after tick ${this.tick}`)
     const e = this.entry(a.tick)
-    if (a.kind === 'place') e.place.push({ cell: a.cell, index: this.placeCount++ })
-    else e.remove.push({ cell: a.cell, index: this.removeCount++ })
+    if (a.kind === 'place') e.place.push({ cell: a.cell, index: this.placeCount++, planned })
+    else e.remove.push({ cell: a.cell, index: this.removeCount++, planned })
   }
 
   /** The last tick with a player input. */
@@ -462,17 +462,18 @@ export class Simulation {
   }
 
   private player(inputs: TickInputs) {
-    for (const { cell, index } of inputs.place) {
+    const mark = (planned: boolean) => (planned ? { planned: true as const } : {})
+    for (const { cell, index, planned } of inputs.place) {
       const ok = this.marks[cell] === null
       if (ok) this.marks[cell] = 'soldier'
       else this.noEffect++
-      this.events.push({ kind: ok ? 'place' : 'placeInvalid', cell, index })
+      this.events.push({ kind: ok ? 'place' : 'placeInvalid', cell, index, ...mark(planned) })
     }
-    for (const { cell, index } of inputs.remove) {
+    for (const { cell, index, planned } of inputs.remove) {
       const ok = this.marks[cell] === 'soldier'
       if (ok) this.marks[cell] = null
       else this.noEffect++
-      this.events.push({ kind: ok ? 'remove' : 'removeInvalid', cell, index })
+      this.events.push({ kind: ok ? 'remove' : 'removeInvalid', cell, index, ...mark(planned) })
     }
     for (const { text, index } of inputs.notes) this.events.push({ kind: 'note', text, index })
   }
