@@ -1,0 +1,87 @@
+import { describe, it, expect } from 'vitest'
+import { DEFAULT_HORIZON, simulate } from '../../src/sim/simulate'
+import { sampleScenario } from '../../src/data/sample-scenario'
+import type { Scenario } from '../../src/scenario/scenario'
+import type { Frame } from '../../src/trace/types'
+import { handTrace } from '../fixtures/hand-trace'
+
+const state = (f: Frame) => ({ tick: f.tick, cells: f.cells, enemies: f.enemies })
+
+const scenario = (s: Partial<Scenario>): Scenario => ({
+  version: 1,
+  fish: [],
+  placeSoldier: [],
+  removeSoldier: [],
+  ...s,
+})
+
+const frameAt = (frames: Frame[], tick: number) => frames.find((f) => f.tick === tick)!
+
+describe('simulate', () => {
+  it('simulate shall reproduce every frame of the hand-derived trace from its inputs.', () => {
+    const last = handTrace.frames[handTrace.frames.length - 1]!.tick
+    const frames = simulate(sampleScenario).frames.filter((f) => f.tick <= last)
+    expect(frames.map(state)).toEqual(handTrace.frames.map(state))
+  })
+
+  it('When a fish reaches the edge of an unmarked C, simulate shall place 占 and finish entering 8 ticks later.', () => {
+    const { frames } = simulate(scenario({ fish: [{ id: 'F1', enterTick: 10 }] }))
+    expect(frameAt(frames, 10).cells.C.mark).toBe('occupy')
+    expect(frameAt(frames, 18).cells.C.mark).toBe('fish')
+    expect(frameAt(frames, 18).enemies[0]).toEqual({ id: 'F1', phase: 'inWater', cell: 'C' })
+  })
+
+  it('While a 兵 lands on the swim target in the tick of the check, simulate shall leave that target without 魚.', () => {
+    const { frames } = simulate(
+      scenario({ fish: [{ id: 'F1', enterTick: 0 }], placeSoldier: [{ tick: 128, cell: 'B' }] }),
+    )
+    expect(frameAt(frames, 128).enemies[0]).toMatchObject({ phase: 'swimming', target: 'B' })
+    expect(frameAt(frames, 129).cells.B.mark).toBe('soldier')
+    expect(frameAt(frames, 129).enemies[0]).toMatchObject({ phase: 'inWater', cell: 'B' })
+  })
+
+  it('If a 兵 is already on B at the swim check from C, then simulate shall send the fish out of the water onto D.', () => {
+    const { frames } = simulate(
+      scenario({ fish: [{ id: 'F1', enterTick: 0 }], placeSoldier: [{ tick: 127, cell: 'B' }] }),
+    )
+    expect(frameAt(frames, 128).enemies[0]).toEqual({ id: 'F1', phase: 'walking', cell: 'D' })
+    expect(frameAt(frames, 128).cells.C.mark).toBeNull()
+  })
+
+  it('If the player places a 兵 on a cell that already has a mark, then simulate shall leave the mark unchanged.', () => {
+    const { frames } = simulate(
+      scenario({ fish: [{ id: 'F1', enterTick: 0 }], placeSoldier: [{ tick: 20, cell: 'C' }] }),
+    )
+    expect(frameAt(frames, 20).cells.C.mark).toBe('fish')
+  })
+
+  it('If the player removes a 兵 from a cell without one, then simulate shall leave the cell unchanged.', () => {
+    const { frames } = simulate(
+      scenario({ fish: [{ id: 'F1', enterTick: 0 }], removeSoldier: [{ tick: 20, cell: 'C' }] }),
+    )
+    expect(frameAt(frames, 20).cells.C.mark).toBe('fish')
+  })
+
+  it('simulate shall record no frame later than the last input tick plus the horizon.', () => {
+    const { frames } = simulate(sampleScenario)
+    const lastInput = 520
+    expect(frames[frames.length - 1]!.tick).toBeLessThanOrEqual(lastInput + DEFAULT_HORIZON)
+    expect(frames[frames.length - 1]!.tick).toBeGreaterThan(lastInput)
+  })
+
+  it('simulate shall keep a 兵 on X and Y in every frame.', () => {
+    const { frames } = simulate(sampleScenario)
+    expect(frames.every((f) => f.cells.X.mark === 'soldier' && f.cells.Y.mark === 'soldier')).toBe(
+      true,
+    )
+  })
+
+  it('When a fish leaves the water onto D, simulate shall bring it to the edge of A 9 ticks later.', () => {
+    const { frames } = simulate(sampleScenario)
+    const onD = (f: Frame) => f.enemies.find((e) => e.phase === 'walking' && e.cell === 'D')
+    const exit = frames.findIndex((f) => onD(f) !== undefined)
+    const id = onD(frames[exit]!)!.id
+    const atA = frames.slice(exit + 1).find((f) => f.enemies.find((e) => e.id === id)?.cell === 'A')
+    expect(atA!.tick).toBe(frames[exit]!.tick + 9)
+  })
+})
