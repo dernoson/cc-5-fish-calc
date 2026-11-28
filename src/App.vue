@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import ConstraintPanel from './components/ConstraintPanel.vue'
 import PlannerControl from './components/PlannerControl.vue'
 import TourGuide from './components/TourGuide.vue'
@@ -9,6 +9,8 @@ import TraceViewer from './components/TraceViewer.vue'
 import { sampleScenario } from './data/sample-scenario'
 import type { Scenario } from './scenario/scenario'
 import { addAction, deleteAction, updateAction } from './scenario/edit'
+import { History } from './scenario/history'
+import { isTyping } from './trace/keys'
 import { simulate } from './sim/simulate'
 
 const scenario = ref<Scenario>(sampleScenario)
@@ -17,10 +19,39 @@ const runId = ref(0)
 const touring = ref(false)
 const trace = computed(() => simulate(scenario.value))
 
-function load(next: Scenario) {
+/** Undo history of the edits made in the event list and the limit panel. */
+const history = new History<Scenario>(sampleScenario)
+
+/** An edit that can be undone. */
+function edit(next: Scenario) {
+  history.commit(next)
   scenario.value = next
+}
+
+/** A change outside the undo list (planning, clearing a plan, importing): undo stops here. */
+function replace(next: Scenario) {
+  history.reset(next)
+  scenario.value = next
+}
+
+function load(next: Scenario) {
+  replace(next)
   runId.value++
 }
+
+/** Ctrl+Z undoes and Ctrl+Y redoes an edit; Cmd works on a Mac. */
+function onKey(e: KeyboardEvent) {
+  if (!(e.ctrlKey || e.metaKey) || touring.value || isTyping(e.target)) return
+  const k = e.key.toLowerCase()
+  if (k !== 'z' && k !== 'y') return
+  e.preventDefault()
+  if (k === 'z') history.undo()
+  else history.redo()
+  scenario.value = history.present
+}
+
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 </script>
 
 <template>
@@ -37,18 +68,19 @@ function load(next: Scenario) {
         </button>
       </div>
       <div class="flex items-start gap-3">
-        <PlannerControl :scenario="scenario" @update:scenario="(s) => (scenario = s)" />
+        <PlannerControl :scenario="scenario" @update:scenario="replace" />
         <ScenarioIO :scenario="scenario" @update:scenario="load" />
       </div>
     </header>
     <TraceViewer
       :key="runId"
       :trace="trace"
-      @update-action="(r, c) => (scenario = updateAction(scenario, r, c))"
-      @delete-action="(r) => (scenario = deleteAction(scenario, r))"
-      @add-action="(a) => (scenario = addAction(scenario, a))"
+      :keyboard="!touring"
+      @update-action="(r, c) => edit(updateAction(scenario, r, c))"
+      @delete-action="(r) => edit(deleteAction(scenario, r))"
+      @add-action="(a) => edit(addAction(scenario, a))"
     />
-    <ConstraintPanel :scenario="scenario" @update:scenario="(s) => (scenario = s)" />
+    <ConstraintPanel :scenario="scenario" @update:scenario="edit" />
     <TourGuide v-model:open="touring" :steps="TOUR_STEPS" />
   </main>
 </template>
