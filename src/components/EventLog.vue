@@ -249,7 +249,16 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
           <span class="w-14 shrink-0 font-mono text-xs leading-5 text-slate-400">{{
             formatTime(item.row.tick)
           }}</span>
-          <span class="flex-1">{{ item.row.text }}</span>
+          <span class="flex-1">
+            {{ item.row.text }}
+            <span
+              v-if="'planned' in item.row.event && item.row.event.planned"
+              data-testid="planned-tag"
+              class="ml-1 rounded bg-violet-100 px-1 text-xs text-violet-700"
+              title="自動規劃加上的操作；重新規劃時會被取代"
+              >規劃</span
+            >
+          </span>
           <template v-if="actionOf(item.row.event)">
             <button
               data-testid="edit"

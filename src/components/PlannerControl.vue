@@ -1,7 +1,8 @@
 <script setup lang="ts">
-/** The auto-plan button: adds the places and removals of 兵 that keep every fish in. */
-import { ref } from 'vue'
+/** The auto-plan buttons: add the places and removals of 兵 that keep every fish in, or drop them. */
+import { computed, ref } from 'vue'
 import { plan } from '../plan/planner'
+import { clearPlanned } from '../scenario/edit'
 import type { Scenario } from '../scenario/scenario'
 import { formatTime } from '../trace/time'
 
@@ -10,6 +11,17 @@ const props = defineProps<{ scenario: Scenario }>()
 const emit = defineEmits<{ 'update:scenario': [scenario: Scenario] }>()
 
 const running = ref(false)
+const plannedCount = computed(
+  () =>
+    [...props.scenario.placeSoldier, ...props.scenario.removeSoldier].filter((a) => a.planned)
+      .length,
+)
+
+function clear() {
+  status.value = `已刪除 ${plannedCount.value} 次規劃的操作`
+  failed.value = false
+  emit('update:scenario', clearPlanned(props.scenario))
+}
 const status = ref('')
 const failed = ref(false)
 
@@ -40,14 +52,24 @@ async function run() {
 
 <template>
   <div data-tour="plan" class="flex flex-col items-end gap-1">
-    <button
-      data-testid="plan"
-      class="rounded bg-slate-800 px-3 py-1 text-sm text-white disabled:opacity-40"
-      :disabled="running"
-      @click="run"
-    >
-      自動規劃
-    </button>
+    <div class="flex gap-2">
+      <button
+        data-testid="plan"
+        class="rounded bg-slate-800 px-3 py-1 text-sm text-white disabled:opacity-40"
+        :disabled="running"
+        @click="run"
+      >
+        自動規劃
+      </button>
+      <button
+        data-testid="plan-clear"
+        class="rounded border border-slate-300 px-3 py-1 text-sm text-slate-700 disabled:opacity-40"
+        :disabled="running || plannedCount === 0"
+        @click="clear"
+      >
+        刪除規劃結果
+      </button>
+    </div>
     <p
       v-if="status"
       data-testid="plan-status"

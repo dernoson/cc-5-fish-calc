@@ -12,6 +12,7 @@ import {
   type Outcome,
   type PlayerAction,
 } from '../sim/engine'
+import { clearPlanned } from '../scenario/edit'
 import type { Interval, PlayerCell, Scenario } from '../scenario/scenario'
 
 export interface PlanOptions {
@@ -79,10 +80,12 @@ function latestAllowed(t: number, lo: number, spans: Interval[]): number | null 
   return null
 }
 
-/** `scenario` with `added` appended, so event indexes match the order they were added. */
+/** `scenario` with `added` appended and marked planned, so event indexes match the order added. */
 function withActions(scenario: Scenario, added: PlayerAction[]): Scenario {
   const pick = (kind: PlayerAction['kind']) =>
-    added.filter((a) => a.kind === kind).map(({ tick, cell }) => ({ tick, cell }))
+    added
+      .filter((a) => a.kind === kind)
+      .map(({ tick, cell }) => ({ tick, cell, planned: true as const }))
   return {
     ...scenario,
     placeSoldier: [...scenario.placeSoldier, ...pick('place')],
@@ -167,8 +170,12 @@ function dropUnneeded(scenario: Scenario, groups: PlayerAction[][]): PlayerActio
   return kept
 }
 
-/** Plans the fewest added actions it can find that keep every fish in. */
-export function plan(scenario: Scenario, options: PlanOptions = {}): PlanResult {
+/**
+ * Plans the fewest added actions it can find that keep every fish in. Actions an earlier plan added
+ * are dropped first, so planning again replaces them; the user's own actions are kept.
+ */
+export function plan(input: Scenario, options: PlanOptions = {}): PlanResult {
+  const scenario = clearPlanned(input)
   const startedAt = Date.now()
   const groups = catchAllInB(scenario)
   if (!groups) return beamSearch(scenario, options)
