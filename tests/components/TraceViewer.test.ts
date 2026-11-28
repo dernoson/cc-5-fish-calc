@@ -31,7 +31,7 @@ const trace: Trace = {
         cells: { B: { mark: 'soldier' }, C: { mark: 'fish' } },
         enemies: [{ id: 'F1', phase: 'inWater', cell: 'C', progress: { done: 12, total: 120 } }],
       }),
-      events: [{ kind: 'place', cell: 'B' }],
+      events: [{ kind: 'place', cell: 'B', index: 0 }],
     },
   ],
 }

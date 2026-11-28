@@ -48,10 +48,16 @@ export type TraceEvent =
   | { kind: 'swimOk' | 'exit'; fish: string; from: CellId; to: CellId }
   /** A swimming fish reaches its target; `marked` is false when another mark got there first. */
   | { kind: 'swimArrive'; fish: string; cell: CellId; marked: boolean }
-  /** A fish reaches Y: a failure. */
-  | { kind: 'arrived'; fish: string }
-  /** A player action, or one that had no effect. */
-  | { kind: 'place' | 'remove' | 'placeInvalid' | 'removeInvalid'; cell: WaterCellId }
+  /** A fish reaches the edge of C, or reaches Y: a failure. */
+  | { kind: 'enter' | 'arrived'; fish: string }
+  /** A player action, or one that had no effect; `index` is its position in the input list. */
+  | {
+      kind: 'place' | 'remove' | 'placeInvalid' | 'removeInvalid'
+      cell: WaterCellId
+      index: number
+    }
+  /** A note from the input; `index` is its position in the input's notes. */
+  | { kind: 'note'; text: string; index: number }
 
 /** Full snapshot at one tick; frames are only recorded for ticks with events. */
 export interface Frame {

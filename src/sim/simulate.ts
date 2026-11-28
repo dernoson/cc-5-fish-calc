@@ -60,6 +60,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
     ...scenario.fish.map((f) => f.enterTick),
     ...scenario.placeSoldier.map((a) => a.tick),
     ...scenario.removeSoldier.map((a) => a.tick),
+    ...scenario.notes.map((n) => n.tick),
   ]
   const end = (inputTicks.length ? Math.max(...inputTicks) : 0) + horizon
 
@@ -72,6 +73,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
   }
 
   function atEdge(f: Fish, t: number, cell: CellId) {
+    if (f.phase === 'pending') events.push({ kind: 'enter', fish: f.id })
     if (cell === 'Y') {
       f.phase = 'arrived'
       f.cell = 'Y'
@@ -141,16 +143,21 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
   }
 
   function player(t: number) {
-    for (const { cell } of scenario.placeSoldier.filter((p) => p.tick === t)) {
+    scenario.placeSoldier.forEach(({ tick, cell }, index) => {
+      if (tick !== t) return
       const ok = marks[cell] === null
       if (ok) marks[cell] = 'soldier'
-      events.push({ kind: ok ? 'place' : 'placeInvalid', cell })
-    }
-    for (const { cell } of scenario.removeSoldier.filter((p) => p.tick === t)) {
+      events.push({ kind: ok ? 'place' : 'placeInvalid', cell, index })
+    })
+    scenario.removeSoldier.forEach(({ tick, cell }, index) => {
+      if (tick !== t) return
       const ok = marks[cell] === 'soldier'
       if (ok) marks[cell] = null
-      events.push({ kind: ok ? 'remove' : 'removeInvalid', cell })
-    }
+      events.push({ kind: ok ? 'remove' : 'removeInvalid', cell, index })
+    })
+    scenario.notes.forEach(({ tick, text }, index) => {
+      if (tick === t) events.push({ kind: 'note', text, index })
+    })
   }
 
   const snapshot = (t: number): EnemyState[] =>
@@ -166,6 +173,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
   const playerTicks = new Set([
     ...scenario.placeSoldier.map((a) => a.tick),
     ...scenario.removeSoldier.map((a) => a.tick),
+    ...scenario.notes.map((n) => n.tick),
   ])
 
   for (;;) {
