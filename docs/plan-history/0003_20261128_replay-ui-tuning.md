@@ -3,7 +3,7 @@
 - **prev:** `0002_20261128_fish-movement-rules.md`
 - **author:** dernoson
 - **skill:** plan-history v5
-- **status:** in-progress
+- **status:** done
 - **issue:** https://github.com/dernoson/cc-5-fish-calc/issues/3
 
 ## 主題簡述
@@ -123,6 +123,12 @@ t=8 的事件標為目前。
 註解改為註明「保留在資料中，頁面不顯示」。`tests/App.test.ts` 新增一項，檢查頁面不顯示描述
 與假設。`pnpm test` 9 個測試檔、50 個測試全部通過；`pnpm lint`、`pnpm type-check` 無問題；
 `pnpm build` 產出單一 `dist/index.html`，91.20 kB。以 `file://` 開啟，標題下方直接是播放條。
+
+### O10 · 2026-11-28 20:27:09+08:00 — 9 tick 確認，結束本計畫
+
+使用者的原文保存在 `docs/plan-history-observation/0003-replay-ui.md` 的「確認 9 tick 與結束」。
+使用者確認「從 D 中央走到 A 邊緣以 9 tick 計」沒有問題（O2 推論一），並要求合併本計畫。
+`sampleTrace.assumptions` 因此清空。範例目前不再有任何未確認的時間假設。
 
 ## 待辦
 
@@ -319,7 +325,11 @@ t=8 的事件標為目前。
 
 ### 18 下一批 UI 要求
 
-- **state:** 待決斷
-- **basis:** → O8
+- **state:** 否決
+- **basis:** → O8、O10
 
-使用者提出下一批要求後，寫成新的待辦，並把這一格標為完成。
+使用者要求合併本計畫，沒有下一批要求；之後的 UI 調整另開計畫。
+
+**沿革**
+
+- H1 · 2026-11-28 否決 —— 使用者結束本計畫（使用者）→ O10

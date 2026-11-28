@@ -275,6 +275,6 @@ export const sampleTrace: Trace = {
   title: '範例：四條魚',
   description:
     '玩家的兵搶先落在 F1 的游動目的格，F1 卡死；F2 帶來的魚被 F1 領走，卡死轉移到 F2。之後 B 被兵佔住，F1 後退不成而出水再入水；F4 踩著 B 的兵與 A 的魚走上 Y，出水的 F3 也跟著走上 Y。',
-  assumptions: ['出水的魚站在 D 的中央，走到 A 的邊緣是半格，以 9 tick 計（由一格 18 tick 推得）'],
+  assumptions: [],
   frames,
 }
