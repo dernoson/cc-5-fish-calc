@@ -114,6 +114,5 @@ onBeforeUnmount(stop)
       :value="tick"
       @input="go(Number(($event.target as HTMLInputElement).value))"
     />
-    <span class="w-24 text-right font-mono text-xs text-slate-500">{{ tick }} / {{ maxTick }}</span>
   </div>
 </template>

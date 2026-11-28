@@ -50,9 +50,12 @@ const frame = computed<Frame>(() => {
 
     <div class="grid gap-6 md:grid-cols-[auto_1fr]">
       <div data-testid="left-column" class="flex flex-col gap-3">
-        <p class="text-sm text-slate-500">
+        <p data-testid="tick-line" class="text-sm text-slate-500">
           tick
-          <span data-testid="tick" class="font-mono text-lg text-slate-800">{{ tick }}</span>
+          <span class="font-mono text-lg text-slate-800"
+            ><span data-testid="tick">{{ tick }}</span
+            >/{{ maxTick }}</span
+          >
         </p>
         <GridMap :frame="frame" />
         <EnemyTable :enemies="frame.enemies" />

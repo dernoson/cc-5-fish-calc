@@ -51,6 +51,11 @@ describe('PlaybackControls', () => {
     expect(w.emitted('update:tick')).toEqual([[10]])
   })
 
+  it('PlaybackControls shall not show the current tick or the last tick.', () => {
+    const w = mount(PlaybackControls, { props: { tick: 12, ...range } })
+    expect(w.text()).not.toMatch(/12|20/)
+  })
+
   it('While at the first tick, PlaybackControls shall disable previous.', () => {
     const w = mount(PlaybackControls, { props: { tick: 10, ...range } })
     expect(w.get('[data-testid="prev"]').attributes('disabled')).toBeDefined()

@@ -32,10 +32,17 @@ const cells = computed(() =>
       kind: info.kind,
       position: at(id),
       mark,
-      enemies: enemiesIn(props.frame, id),
+      enemies: nearestAttemptFirst(enemiesIn(props.frame, id)),
     }
   }),
 )
+
+/** Fish in the water first, nearest to their next attempt on top; the others after, in order. */
+function nearestAttemptFirst(enemies: EnemyState[]): EnemyState[] {
+  const inWater = enemies.filter((e) => e.phase === 'inWater')
+  const rest = enemies.filter((e) => e.phase !== 'inWater')
+  return [...inWater.sort((a, b) => (b.progress?.done ?? 0) - (a.progress?.done ?? 0)), ...rest]
+}
 
 function enemyDetail(e: EnemyState): string {
   if (e.progress) return `${e.progress.done}/${e.progress.total}`
