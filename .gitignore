@@ -1,0 +1,9 @@
+node_modules
+dist
+*.local
+.DS_Store
+
+# 個人開發用 skill（來源：../dev-skills）、Claude 設定說明與本機 hook
+.claude/skills/
+CLAUDE.md
+.claude/settings.local.json
