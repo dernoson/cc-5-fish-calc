@@ -11,7 +11,7 @@ export function makeFrame(
   const cell = (id: WaterCellId): CellState => ({ mark: null, ...opts.cells?.[id] })
   return {
     tick: opts.tick ?? 0,
-    cells: { A: cell('A'), B: cell('B'), C: cell('C'), D: cell('D') },
+    cells: { A: cell('A'), B: cell('B'), C: cell('C'), X: cell('X'), Y: cell('Y') },
     enemies: opts.enemies ?? [],
     events: [],
   }

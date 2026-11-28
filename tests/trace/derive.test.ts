@@ -15,8 +15,8 @@ describe('enemiesIn', () => {
   })
 
   it('enemiesIn shall include walking fish on a land cell.', () => {
-    const frame = makeFrame({ enemies: [{ id: 'F1', phase: 'walking', cell: 'X' }] })
-    expect(enemiesIn(frame, 'X').map((e) => e.id)).toEqual(['F1'])
+    const frame = makeFrame({ enemies: [{ id: 'F1', phase: 'walking', cell: 'D' }] })
+    expect(enemiesIn(frame, 'D').map((e) => e.id)).toEqual(['F1'])
   })
 
   it('A walking fish standing on a water cell shall not count toward markDeficit.', () => {

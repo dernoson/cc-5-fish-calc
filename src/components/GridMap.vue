@@ -3,7 +3,7 @@
 import { computed } from 'vue'
 import { enemiesIn, markDeficit } from '../trace/derive'
 import { KIND_LABEL, MARK_LABEL, PHASE_LABEL } from '../trace/labels'
-import { CELL_INFO, goalDistance, isWater } from '../trace/map'
+import { CELL_INFO, PRESET_SOLDIER, goalDistance, isWater } from '../trace/map'
 import type { CellId, EnemyState, Frame, MarkKind } from '../trace/types'
 
 const props = defineProps<{ frame: Frame }>()
@@ -26,6 +26,7 @@ const cells = computed(() =>
     return {
       id,
       kind: info.kind,
+      presetSoldier: water !== null && PRESET_SOLDIER.has(water),
       position: `${ROW_START[info.row]} ${COL_START[info.col]}`,
       distance: goalDistance(id),
       mark,
@@ -49,19 +50,25 @@ function enemyDetail(e: EnemyState): string {
       v-for="cell in cells"
       :key="cell.id"
       :data-cell="cell.id"
+      :data-kind="cell.kind"
+      :data-preset-soldier="cell.presetSoldier || undefined"
       :class="[
         cell.position,
         'flex flex-col gap-1.5 rounded-lg border-2 p-2',
-        cell.kind === 'water' ? 'bg-sky-50' : 'bg-stone-200',
-        cell.deficit > 0 ? 'border-red-500' : 'border-slate-300',
+        cell.kind === 'water' ? 'bg-sky-50' : 'bg-[#d9b56f]',
+        cell.deficit > 0
+          ? 'border-red-500'
+          : cell.presetSoldier
+            ? 'border-indigo-500'
+            : 'border-slate-300',
       ]"
     >
       <header class="flex items-baseline justify-between">
         <span class="text-2xl font-bold text-slate-700">{{ cell.id }}</span>
         <span class="text-xs text-slate-500">
           {{ KIND_LABEL[cell.kind] }}
-          <span v-if="cell.id === 'D'" class="font-medium text-red-700">· 目的地</span>
-          <span v-if="cell.id === 'E'" class="font-medium text-slate-700">· 入口</span>
+          <span v-if="cell.id === 'Y'" class="font-medium text-red-700">· 目的地</span>
+          <span v-if="cell.id === 'X'" class="font-medium text-slate-700">· 入口</span>
         </span>
       </header>
 

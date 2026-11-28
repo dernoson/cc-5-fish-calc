@@ -1,10 +1,10 @@
 /** Data shapes of a replayable trace: keyframe snapshots of the map, fish and events. */
 
-/** A cell a fish can stand on: water cells A, B, C, D and land cells E (entry) and X. */
-export type CellId = 'A' | 'B' | 'C' | 'D' | 'E' | 'X'
+/** A cell a fish can stand on: water cells A, B, C, X (entry), Y (destination) and land cell D. */
+export type CellId = 'A' | 'B' | 'C' | 'D' | 'X' | 'Y'
 
-/** A cell that can carry a mark; only water cells can. D is the destination. */
-export type WaterCellId = 'A' | 'B' | 'C' | 'D'
+/** A cell that can carry a mark; only water cells can. */
+export type WaterCellId = 'A' | 'B' | 'C' | 'X' | 'Y'
 
 /** Whether a cell is water or land. */
 export type CellKind = 'water' | 'land'

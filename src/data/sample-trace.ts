@@ -8,24 +8,24 @@ const pending = (id: string): EnemyState => ({ id, phase: 'pending', cell: null 
 const frames: Frame[] = [
   {
     tick: 0,
-    cells: { A: cell(), B: cell(), C: cell('occupy'), D: soldier },
+    cells: { A: cell(), B: cell(), C: cell('occupy'), X: soldier, Y: soldier },
     enemies: [
       { id: 'F1', phase: 'entering', cell: 'C', progress: { done: 0, total: 8 } },
       pending('F2'),
     ],
     events: [
-      { actor: 'F1', cell: 'C', text: '從 E 來到 C 前；C 無字，放上占並開始入水（8 tick）' },
+      { actor: 'F1', cell: 'C', text: '從 X 來到 C 前；C 無字，放上占並開始入水（8 tick）' },
     ],
   },
   {
     tick: 8,
-    cells: { A: cell(), B: cell(), C: cell('fish'), D: soldier },
+    cells: { A: cell(), B: cell(), C: cell('fish'), X: soldier, Y: soldier },
     enemies: [{ id: 'F1', phase: 'inWater', cell: 'C' }, pending('F2')],
     events: [{ actor: 'F1', cell: 'C', text: '入水完成，C 的占換成魚' }],
   },
   {
     tick: 128,
-    cells: { A: cell(), B: cell('soldier'), C: cell(), D: soldier },
+    cells: { A: cell(), B: cell('soldier'), C: cell(), X: soldier, Y: soldier },
     enemies: [{ id: 'F1', phase: 'swimming', cell: 'C', target: 'B' }, pending('F2')],
     events: [
       {
@@ -38,7 +38,7 @@ const frames: Frame[] = [
   },
   {
     tick: 129,
-    cells: { A: cell(), B: cell('soldier'), C: cell(), D: soldier },
+    cells: { A: cell(), B: cell('soldier'), C: cell(), X: soldier, Y: soldier },
     enemies: [{ id: 'F1', phase: 'inWater', cell: 'B' }, pending('F2')],
     events: [
       {
@@ -51,7 +51,7 @@ const frames: Frame[] = [
   },
   {
     tick: 135,
-    cells: { A: cell(), B: cell(), C: cell(), D: soldier },
+    cells: { A: cell(), B: cell(), C: cell(), X: soldier, Y: soldier },
     enemies: [{ id: 'F1', phase: 'inWater', cell: 'B' }, pending('F2')],
     events: [
       { actor: 'player', cell: 'B', text: '拿起 B 上的兵' },
@@ -60,18 +60,18 @@ const frames: Frame[] = [
   },
   {
     tick: 150,
-    cells: { A: cell(), B: cell(), C: cell('occupy'), D: soldier },
+    cells: { A: cell(), B: cell(), C: cell('occupy'), X: soldier, Y: soldier },
     enemies: [
       { id: 'F1', phase: 'inWater', cell: 'B' },
       { id: 'F2', phase: 'entering', cell: 'C', progress: { done: 0, total: 8 } },
     ],
     events: [
-      { actor: 'F2', cell: 'C', text: '從 E 來到 C 前；C 無字，放上占並開始入水（8 tick）' },
+      { actor: 'F2', cell: 'C', text: '從 X 來到 C 前；C 無字，放上占並開始入水（8 tick）' },
     ],
   },
   {
     tick: 158,
-    cells: { A: cell(), B: cell(), C: cell('fish'), D: soldier },
+    cells: { A: cell(), B: cell(), C: cell('fish'), X: soldier, Y: soldier },
     enemies: [
       { id: 'F1', phase: 'inWater', cell: 'B' },
       { id: 'F2', phase: 'inWater', cell: 'C' },
@@ -80,7 +80,7 @@ const frames: Frame[] = [
   },
   {
     tick: 248,
-    cells: { A: cell(), B: cell(), C: cell('fish'), D: soldier },
+    cells: { A: cell(), B: cell(), C: cell('fish'), X: soldier, Y: soldier },
     enemies: [
       { id: 'F1', phase: 'waiting', cell: 'B', retryAt: 368 },
       { id: 'F2', phase: 'inWater', cell: 'C' },
@@ -91,7 +91,7 @@ const frames: Frame[] = [
   },
   {
     tick: 278,
-    cells: { A: cell(), B: cell(), C: cell(), D: soldier },
+    cells: { A: cell(), B: cell(), C: cell(), X: soldier, Y: soldier },
     enemies: [
       { id: 'F1', phase: 'waiting', cell: 'B', retryAt: 368 },
       { id: 'F2', phase: 'swimming', cell: 'C', target: 'B' },
@@ -106,7 +106,7 @@ const frames: Frame[] = [
   },
   {
     tick: 279,
-    cells: { A: cell(), B: cell('fish'), C: cell(), D: soldier },
+    cells: { A: cell(), B: cell('fish'), C: cell(), X: soldier, Y: soldier },
     enemies: [
       { id: 'F1', phase: 'waiting', cell: 'B', retryAt: 368 },
       { id: 'F2', phase: 'inWater', cell: 'B' },
@@ -118,7 +118,7 @@ const frames: Frame[] = [
   },
   {
     tick: 368,
-    cells: { A: cell(), B: cell(), C: cell(), D: soldier },
+    cells: { A: cell(), B: cell(), C: cell(), X: soldier, Y: soldier },
     enemies: [
       { id: 'F1', phase: 'swimming', cell: 'B', target: 'A' },
       { id: 'F2', phase: 'inWater', cell: 'B' },
@@ -134,7 +134,7 @@ const frames: Frame[] = [
   },
   {
     tick: 369,
-    cells: { A: cell('fish'), B: cell(), C: cell(), D: soldier },
+    cells: { A: cell('fish'), B: cell(), C: cell(), X: soldier, Y: soldier },
     enemies: [
       { id: 'F1', phase: 'inWater', cell: 'A' },
       { id: 'F2', phase: 'inWater', cell: 'B' },
@@ -143,7 +143,7 @@ const frames: Frame[] = [
   },
   {
     tick: 398,
-    cells: { A: cell('fish'), B: cell(), C: cell(), D: soldier },
+    cells: { A: cell('fish'), B: cell(), C: cell(), X: soldier, Y: soldier },
     enemies: [
       { id: 'F1', phase: 'inWater', cell: 'A' },
       { id: 'F2', phase: 'waiting', cell: 'B', retryAt: 518 },
