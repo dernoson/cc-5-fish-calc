@@ -1,19 +1,34 @@
 <script setup lang="ts">
-/** The listed events of the trace in tick order, with runs of swim failures folded; follows the current frame. */
+/**
+ * The listed events of the trace in tick order, with runs of swim failures folded; follows the
+ * current frame, and lets the player-controlled actions be added, changed and deleted.
+ */
 import { computed, nextTick, reactive, ref, watch } from 'vue'
+import type { ActionChange, ActionRef, NewAction } from '../scenario/edit'
+import type { PlayerCell } from '../scenario/scenario'
 import { formatEvent, groupRows, type LogRow } from '../trace/events'
-import type { Frame } from '../trace/types'
+import type { Frame, TraceEvent } from '../trace/types'
 
-const props = defineProps<{
-  frames: Frame[]
-  /** Current frame index; the latest listed events at or before it are current. */
-  index: number
-}>()
+const props = withDefaults(
+  defineProps<{
+    frames: Frame[]
+    /** Current frame index; the latest listed events at or before it are current. */
+    index: number
+    /** Current tick; the default tick of a new action. */
+    tick?: number
+  }>(),
+  { tick: 0 },
+)
 
 const emit = defineEmits<{
   /** A frame index, sent when one of that frame's events is clicked. */
   select: [index: number]
+  'update-action': [ref: ActionRef, change: ActionChange]
+  'delete-action': [ref: ActionRef]
+  'add-action': [action: NewAction]
 }>()
+
+const CELLS: readonly PlayerCell[] = ['A', 'B', 'C']
 
 const list = ref<HTMLOListElement>()
 const open = reactive(new Set<string>())
@@ -39,9 +54,51 @@ const items = computed(() => groupRows(rows.value))
 const isCurrent = (r: LogRow) => r.frame === currentFrame.value
 const isFuture = (r: LogRow) => r.frame > props.index
 
+/** The scenario action behind an event, for the player-controlled kinds. */
+function actionOf(e: TraceEvent): ActionRef | null {
+  if (e.kind === 'enter') return { type: 'enter', fish: e.fish }
+  if (e.kind === 'place' || e.kind === 'placeInvalid') return { type: 'place', index: e.index }
+  if (e.kind === 'remove' || e.kind === 'removeInvalid') return { type: 'remove', index: e.index }
+  return null
+}
+
 function toggle(key: string) {
   if (open.has(key)) open.delete(key)
   else open.add(key)
+}
+
+const editing = ref<string | null>(null)
+const editTick = ref(0)
+const editCell = ref<PlayerCell>('B')
+
+function startEdit(r: LogRow) {
+  editing.value = r.key
+  editTick.value = r.tick
+  if ('cell' in r.event && CELLS.includes(r.event.cell as PlayerCell))
+    editCell.value = r.event.cell as PlayerCell
+}
+
+function saveEdit(r: LogRow) {
+  const action = actionOf(r.event)!
+  const tick = Math.max(0, Math.floor(Number(editTick.value)))
+  emit('update-action', action, action.type === 'enter' ? { tick } : { tick, cell: editCell.value })
+  editing.value = null
+}
+
+const addType = ref<NewAction['type']>('place')
+const addTick = ref<string>('')
+const addCell = ref<PlayerCell>('B')
+
+function submitAdd() {
+  const raw = String(addTick.value).trim()
+  const tick = raw === '' ? props.tick : Math.max(0, Math.floor(Number(raw)))
+  emit(
+    'add-action',
+    addType.value === 'enter'
+      ? { type: 'enter', tick }
+      : { type: addType.value, tick, cell: addCell.value },
+  )
+  addTick.value = ''
 }
 
 watch(
@@ -59,10 +116,13 @@ watch(
 )
 
 const rowClass = (r: LogRow) => [
-  'flex cursor-pointer gap-2 rounded px-2 py-1 hover:bg-slate-100',
+  'group/row flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-slate-100',
   isCurrent(r) ? 'bg-amber-50' : '',
   isFuture(r) ? 'opacity-40' : '',
 ]
+
+const inputClass = 'rounded border border-slate-300 px-1.5 py-0.5 text-xs'
+const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate-200'
 </script>
 
 <template>
@@ -70,20 +130,101 @@ const rowClass = (r: LogRow) => [
     ref="list"
     class="relative flex h-full flex-col gap-1 overflow-y-auto rounded border border-slate-200 p-2 text-sm"
   >
-    <template v-for="item in items" :key="item.type === 'row' ? item.row.key : item.key">
-      <li
-        v-if="item.type === 'row'"
-        data-testid="event"
-        :data-current="isCurrent(item.row)"
-        :data-future="isFuture(item.row)"
-        :class="rowClass(item.row)"
-        @click="emit('select', item.row.frame)"
+    <li
+      class="sticky top-0 z-10 -mx-2 -mt-2 mb-1 flex items-center gap-1.5 border-b border-slate-200 bg-white px-2 py-1.5 text-xs"
+    >
+      <span class="text-slate-500">新增</span>
+      <select v-model="addType" data-testid="add-type" :class="inputClass">
+        <option value="enter">進場</option>
+        <option value="place">放兵</option>
+        <option value="remove">抽兵</option>
+      </select>
+      <input
+        v-model="addTick"
+        data-testid="add-tick"
+        type="number"
+        min="0"
+        :placeholder="`t=${tick}`"
+        :class="[inputClass, 'w-20']"
+      />
+      <select
+        v-if="addType !== 'enter'"
+        v-model="addCell"
+        data-testid="add-cell"
+        :class="inputClass"
       >
-        <span class="w-14 shrink-0 font-mono text-xs leading-5 text-slate-400"
-          >t={{ item.row.tick }}</span
+        <option v-for="c in CELLS" :key="c" :value="c">{{ c }}</option>
+      </select>
+      <button
+        data-testid="add-submit"
+        class="rounded bg-slate-800 px-2 py-0.5 text-white"
+        @click="submitAdd"
+      >
+        新增
+      </button>
+    </li>
+
+    <template v-for="item in items" :key="item.type === 'row' ? item.row.key : item.key">
+      <template v-if="item.type === 'row'">
+        <li
+          v-if="editing === item.row.key"
+          class="flex items-center gap-1.5 rounded bg-slate-50 px-2 py-1 text-xs"
         >
-        <span>{{ item.row.text }}</span>
-      </li>
+          <span class="text-slate-500">{{ item.row.text }}</span>
+          <input
+            v-model="editTick"
+            data-testid="edit-tick"
+            type="number"
+            min="0"
+            :class="[inputClass, 'w-20']"
+          />
+          <select
+            v-if="actionOf(item.row.event)?.type !== 'enter'"
+            v-model="editCell"
+            data-testid="edit-cell"
+            :class="inputClass"
+          >
+            <option v-for="c in CELLS" :key="c" :value="c">{{ c }}</option>
+          </select>
+          <button
+            data-testid="edit-save"
+            class="rounded bg-slate-800 px-2 py-0.5 text-white"
+            @click="saveEdit(item.row)"
+          >
+            儲存
+          </button>
+          <button :class="smallButton" @click="editing = null">取消</button>
+        </li>
+        <li
+          v-else
+          data-testid="event"
+          :data-current="isCurrent(item.row)"
+          :data-future="isFuture(item.row)"
+          :class="rowClass(item.row)"
+          @click="emit('select', item.row.frame)"
+        >
+          <span class="w-14 shrink-0 font-mono text-xs leading-5 text-slate-400"
+            >t={{ item.row.tick }}</span
+          >
+          <span class="flex-1">{{ item.row.text }}</span>
+          <template v-if="actionOf(item.row.event)">
+            <button
+              data-testid="edit"
+              :class="[smallButton, 'invisible group-hover/row:visible']"
+              @click.stop="startEdit(item.row)"
+            >
+              修改
+            </button>
+            <button
+              data-testid="delete"
+              :class="[smallButton, 'invisible group-hover/row:visible hover:text-red-700']"
+              @click.stop="emit('delete-action', actionOf(item.row.event)!)"
+            >
+              刪除
+            </button>
+          </template>
+        </li>
+      </template>
       <li v-else class="flex flex-col gap-1">
         <button
           data-testid="group"

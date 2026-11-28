@@ -4,6 +4,7 @@ import ScenarioIO from './components/ScenarioIO.vue'
 import TraceViewer from './components/TraceViewer.vue'
 import { sampleScenario } from './data/sample-scenario'
 import type { Scenario } from './scenario/scenario'
+import { addAction, deleteAction, updateAction } from './scenario/edit'
 import { simulate } from './sim/simulate'
 
 const scenario = ref<Scenario>(sampleScenario)
@@ -23,6 +24,12 @@ function load(next: Scenario) {
       <h1 class="text-2xl font-bold">魚行 race condition 模擬</h1>
       <ScenarioIO :scenario="scenario" @update:scenario="load" />
     </header>
-    <TraceViewer :key="runId" :trace="trace" />
+    <TraceViewer
+      :key="runId"
+      :trace="trace"
+      @update-action="(r, c) => (scenario = updateAction(scenario, r, c))"
+      @delete-action="(r) => (scenario = deleteAction(scenario, r))"
+      @add-action="(a) => (scenario = addAction(scenario, a))"
+    />
   </main>
 </template>

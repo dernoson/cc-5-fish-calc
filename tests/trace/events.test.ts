@@ -9,9 +9,12 @@ describe('formatEvent', () => {
     [{ kind: 'swimFail', fish: 'F1', cell: 'C' }, 'F1 (C) 嘗試游動失敗'],
     [{ kind: 'swimOk', fish: 'F1', from: 'C', to: 'B' }, 'F1 (C -> B) 游動成功'],
     [{ kind: 'exit', fish: 'F1', from: 'C', to: 'D' }, 'F1 (C -> D) 出水完成'],
-    [{ kind: 'place', cell: 'B' }, '玩家放兵 (B)'],
+    [{ kind: 'place', cell: 'B', index: 0 }, '玩家放兵 (B)'],
+    [{ kind: 'enter', fish: 'F1' }, 'F1 進場'],
+    [{ kind: 'placeInvalid', cell: 'B', index: 0 }, '玩家放兵 (B)（無效）'],
+    [{ kind: 'removeInvalid', cell: 'B', index: 0 }, '玩家抽兵 (B)（無效）'],
     [{ kind: 'arrived', fish: 'F4' }, 'F4 (Y) 抵達目的地'],
-    [{ kind: 'remove', cell: 'B' }, '玩家抽兵 (B)'],
+    [{ kind: 'remove', cell: 'B', index: 0 }, '玩家抽兵 (B)'],
   ] as [TraceEvent, string][])('formatEvent shall write %o as %s.', (event, text) => {
     expect(formatEvent(event)).toBe(text)
   })
@@ -19,8 +22,6 @@ describe('formatEvent', () => {
   it.each([
     { kind: 'walk', fish: 'F1', cell: 'C' },
     { kind: 'swimArrive', fish: 'F1', cell: 'B', marked: true },
-    { kind: 'placeInvalid', cell: 'B' },
-    { kind: 'removeInvalid', cell: 'B' },
   ] as TraceEvent[])(
     'formatEvent shall return null for %o, which the log does not list.',
     (event) => {
@@ -37,7 +38,7 @@ const row = (key: string, event: TraceEvent): LogRow => ({
   text: formatEvent(event)!,
 })
 const fail = (key: string) => row(key, { kind: 'swimFail', fish: key, cell: 'B' })
-const place = (key: string) => row(key, { kind: 'place', cell: 'B' })
+const place = (key: string) => row(key, { kind: 'place', cell: 'B', index: 0 })
 
 describe('groupRows', () => {
   it('groupRows shall fold two or more adjacent swim failures into one group.', () => {

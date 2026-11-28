@@ -127,7 +127,7 @@ describe('simulate events', () => {
   it('simulate shall record a passed swim check and a 兵 placed in the same tick as structured events.', () => {
     expect(eventsAt(128)).toEqual([
       { kind: 'swimOk', fish: 'F1', from: 'C', to: 'B' },
-      { kind: 'place', cell: 'B' },
+      { kind: 'place', cell: 'B', index: 0 },
     ])
   })
 
@@ -137,6 +137,22 @@ describe('simulate events', () => {
 
   it('simulate shall record leaving the water with the cell left and the land cell reached.', () => {
     expect(eventsAt(488)).toEqual([{ kind: 'exit', fish: 'F1', from: 'A', to: 'D' }])
+  })
+
+  it('simulate shall record a fish entering the map before what it does at the edge of C.', () => {
+    expect(eventsAt(0)).toEqual([
+      { kind: 'enter', fish: 'F1' },
+      { kind: 'enterStart', fish: 'F1', cell: 'C' },
+    ])
+    expect(eventsAt(520)).toEqual([
+      { kind: 'enter', fish: 'F4' },
+      { kind: 'walk', fish: 'F4', cell: 'C' },
+    ])
+  })
+
+  it('simulate shall record each player action with its position in the input list.', () => {
+    expect(eventsAt(135)).toEqual([{ kind: 'remove', cell: 'B', index: 0 }])
+    expect(eventsAt(480)).toEqual([{ kind: 'place', cell: 'B', index: 1 }])
   })
 
   it('simulate shall record the start and the end of entering the water.', () => {

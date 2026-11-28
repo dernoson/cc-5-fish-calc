@@ -9,11 +9,11 @@ const frame = (tick: number, events: TraceEvent[]): Frame => ({ ...makeFrame({ t
 const frames = [
   frame(0, [{ kind: 'enterStart', fish: 'F1', cell: 'C' }]),
   frame(8, [{ kind: 'enterDone', fish: 'F1', cell: 'C' }]),
-  frame(20, [{ kind: 'place', cell: 'B' }]),
+  frame(20, [{ kind: 'place', cell: 'B', index: 0 }]),
 ]
 
 const failing = [
-  frame(0, [{ kind: 'place', cell: 'B' }]),
+  frame(0, [{ kind: 'place', cell: 'B', index: 0 }]),
   frame(120, [{ kind: 'swimFail', fish: 'F1', cell: 'B' }]),
   frame(130, [{ kind: 'walk', fish: 'F3', cell: 'C' }]),
   frame(240, [{ kind: 'swimFail', fish: 'F1', cell: 'B' }]),
@@ -89,5 +89,65 @@ describe('EventLog', () => {
     await flushPromises()
     expect(scrollTo).toHaveBeenCalledTimes(1)
     expect(scrollTo.mock.contexts[0]).toBe(w.element)
+  })
+
+  describe('editing', () => {
+    const editable = [
+      frame(0, [
+        { kind: 'enter', fish: 'F1' },
+        { kind: 'enterStart', fish: 'F1', cell: 'C' },
+      ]),
+      frame(8, [{ kind: 'enterDone', fish: 'F1', cell: 'C' }]),
+      frame(20, [{ kind: 'place', cell: 'B', index: 0 }]),
+    ]
+    const props = { frames: editable, index: 2, tick: 25 }
+
+    it('EventLog shall offer edit and delete only on rows of player-controlled actions.', () => {
+      const w = mount(EventLog, { props })
+      const rows = w.findAll('[data-testid="event"]')
+      const withDelete = rows.filter((r) => r.find('[data-testid="delete"]').exists())
+      expect(withDelete.map((r) => r.text())).toEqual([
+        expect.stringContaining('F1 進場'),
+        expect.stringContaining('玩家放兵 (B)'),
+      ])
+    })
+
+    it('When delete is clicked on a row, EventLog shall emit delete-action with its action.', async () => {
+      const w = mount(EventLog, { props })
+      await w.findAll('[data-testid="delete"]')[1]!.trigger('click')
+      expect(w.emitted('delete-action')).toEqual([[{ type: 'place', index: 0 }]])
+      expect(w.emitted('select')).toBeUndefined()
+    })
+
+    it('When an edited row is saved, EventLog shall emit update-action with the new tick and cell.', async () => {
+      const w = mount(EventLog, { props })
+      await w.findAll('[data-testid="edit"]')[1]!.trigger('click')
+      await w.get('[data-testid="edit-tick"]').setValue('33')
+      await w.get('[data-testid="edit-cell"]').setValue('C')
+      await w.get('[data-testid="edit-save"]').trigger('click')
+      expect(w.emitted('update-action')).toEqual([
+        [
+          { type: 'place', index: 0 },
+          { tick: 33, cell: 'C' },
+        ],
+      ])
+    })
+
+    it('When an entry row is edited, EventLog shall offer the tick only.', async () => {
+      const w = mount(EventLog, { props })
+      await w.findAll('[data-testid="edit"]')[0]!.trigger('click')
+      expect(w.find('[data-testid="edit-cell"]').exists()).toBe(false)
+      await w.get('[data-testid="edit-tick"]').setValue('4')
+      await w.get('[data-testid="edit-save"]').trigger('click')
+      expect(w.emitted('update-action')).toEqual([[{ type: 'enter', fish: 'F1' }, { tick: 4 }]])
+    })
+
+    it('When the add bar is submitted, EventLog shall emit add-action at the current tick by default.', async () => {
+      const w = mount(EventLog, { props })
+      await w.get('[data-testid="add-type"]').setValue('remove')
+      await w.get('[data-testid="add-cell"]').setValue('A')
+      await w.get('[data-testid="add-submit"]').trigger('click')
+      expect(w.emitted('add-action')).toEqual([[{ type: 'remove', tick: 25, cell: 'A' }]])
+    })
   })
 })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** A tick-by-tick replay of one trace: map, fish, controls and event log. */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import type { ActionChange, ActionRef, NewAction } from '../scenario/edit'
 import type { Frame, Trace } from '../trace/types'
 import EnemyTable from './EnemyTable.vue'
 import EventLog from './EventLog.vue'
@@ -9,11 +10,22 @@ import PlaybackControls from './PlaybackControls.vue'
 
 const props = defineProps<{ trace: Trace }>()
 
+const emit = defineEmits<{
+  'update-action': [ref: ActionRef, change: ActionChange]
+  'delete-action': [ref: ActionRef]
+  'add-action': [action: NewAction]
+}>()
+
 const frames = computed(() => props.trace.frames)
 const minTick = computed(() => frames.value[0]?.tick ?? 0)
 const maxTick = computed(() => frames.value[frames.value.length - 1]?.tick ?? 0)
 
 const tick = ref(minTick.value)
+
+/** A new trace after an edit keeps the current tick, pulled back inside its range. */
+watch([minTick, maxTick], ([lo, hi]) => {
+  tick.value = Math.min(Math.max(tick.value, lo), hi)
+})
 
 /** Index of the last frame at or before the current tick. */
 const index = computed(() => {
@@ -62,7 +74,15 @@ const frame = computed<Frame>(() => {
       </div>
       <div data-testid="right-column" class="relative min-h-80 min-w-0">
         <div class="absolute inset-0">
-          <EventLog :frames="frames" :index="index" @select="tick = frames[$event]!.tick" />
+          <EventLog
+            :frames="frames"
+            :index="index"
+            :tick="tick"
+            @select="tick = frames[$event]!.tick"
+            @update-action="(r, c) => emit('update-action', r, c)"
+            @delete-action="(r) => emit('delete-action', r)"
+            @add-action="(a) => emit('add-action', a)"
+          />
         </div>
       </div>
     </div>
