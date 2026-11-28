@@ -18,17 +18,17 @@ const frame = computed(() => props.trace.frames[index.value] ?? props.trace.fram
     <PlaybackControls v-model:index="index" :count="trace.frames.length" />
 
     <div class="grid gap-6 md:grid-cols-[auto_1fr]">
-      <div class="flex flex-col gap-3">
+      <div data-testid="left-column" class="flex flex-col gap-3">
         <p class="text-sm text-slate-500">
           tick
           <span data-testid="tick" class="font-mono text-lg text-slate-800">{{ frame.tick }}</span>
         </p>
         <GridMap :frame="frame" />
-      </div>
-      <div class="flex min-w-0 flex-col gap-4">
         <EnemyTable :enemies="frame.enemies" />
-        <div class="max-h-80 overflow-y-auto rounded border border-slate-200 p-2">
-          <EventLog :frames="trace.frames" :index="index" />
+      </div>
+      <div data-testid="right-column" class="relative min-h-80 min-w-0">
+        <div class="absolute inset-0">
+          <EventLog :frames="trace.frames" :index="index" @select="index = $event" />
         </div>
       </div>
     </div>

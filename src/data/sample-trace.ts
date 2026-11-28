@@ -181,22 +181,34 @@ const frames: Frame[] = [
       {
         actor: 'F1',
         cell: 'A',
-        text: '嘗試：往 Y 有兵，後退的 B 也有兵，於是出水到 D；去除 A 的魚',
+        text: '嘗試：往 Y 有兵，後退的 B 也有兵，於是出水，直接站在 D 的中央；去除 A 的魚',
         highlight: true,
       },
     ],
   },
   {
-    tick: 506,
+    tick: 497,
     cells: cells('occupy', 'soldier', 'fish'),
     enemies: [entering('F1', 'A'), waiting('F2', 'B', 518), inWater('F3', 'C'), P4],
-    events: [{ actor: 'F1', cell: 'A', text: '走到 A 邊緣；A 無字，放上占並開始入水（8 tick）' }],
+    events: [
+      {
+        actor: 'F1',
+        cell: 'A',
+        text: '從 D 中央走半格到 A 邊緣；A 無字，放上占並開始入水（8 tick）',
+      },
+    ],
   },
   {
-    tick: 514,
+    tick: 505,
     cells: cells('fish', 'soldier', 'fish'),
     enemies: [inWater('F1', 'A'), waiting('F2', 'B', 518), inWater('F3', 'C'), P4],
-    events: [{ actor: 'F1', cell: 'A', text: '入水完成，A 的占換成魚；游動週期從這裡重新起算' }],
+    events: [
+      {
+        actor: 'F1',
+        cell: 'A',
+        text: '入水完成，A 的占換成魚；游動週期從這裡重新起算，下次嘗試在 t=625',
+      },
+    ],
   },
   {
     tick: 518,
@@ -224,7 +236,7 @@ const frames: Frame[] = [
       {
         actor: 'F3',
         cell: 'C',
-        text: '嘗試：B 有兵，改選同距離的陸地 D，出水；去除 C 的魚',
+        text: '嘗試：B 有兵，改選同距離的陸地 D，出水到 D 的中央；去除 C 的魚',
       },
     ],
   },
@@ -235,10 +247,10 @@ const frames: Frame[] = [
     events: [{ actor: 'F4', cell: 'A', text: '走到 A 邊緣；A 有魚（F1 的），走上 A' }],
   },
   {
-    tick: 566,
+    tick: 557,
     cells: cells('fish', 'soldier', null),
     enemies: [inWater('F1', 'A'), waiting('F2', 'B', 638), walking('F3', 'A'), walking('F4', 'A')],
-    events: [{ actor: 'F3', cell: 'A', text: '走到 A 邊緣；A 有魚，走上 A' }],
+    events: [{ actor: 'F3', cell: 'A', text: '從 D 中央走半格到 A 邊緣；A 有魚，走上 A' }],
   },
   {
     tick: 574,
@@ -249,12 +261,12 @@ const frames: Frame[] = [
     ],
   },
   {
-    tick: 584,
+    tick: 575,
     cells: cells('fish', 'soldier', null),
     enemies: [inWater('F1', 'A'), waiting('F2', 'B', 638), arrived('F3'), arrived('F4')],
     events: [
       { actor: 'F3', text: '走上 Y，失敗第 2 次', highlight: true },
-      { actor: 'note', text: '運算繼續：F1 下次嘗試在 t=634，F2 在 t=638' },
+      { actor: 'note', text: '運算繼續：F1 下次嘗試在 t=625，F2 在 t=638' },
     ],
   },
 ]
@@ -263,10 +275,6 @@ export const sampleTrace: Trace = {
   title: '範例：四條魚',
   description:
     '玩家的兵搶先落在 F1 的游動目的格，F1 卡死；F2 帶來的魚被 F1 領走，卡死轉移到 F2。之後 B 被兵佔住，F1 後退不成而出水再入水；F4 踩著 B 的兵與 A 的魚走上 Y，出水的 F3 也跟著走上 Y。',
-  assumptions: [
-    '行走的魚穿過一格花 18 tick，在下一格的邊緣判定；穿越期間記在該格',
-    '出水當下魚移到 D，18 tick 後抵達 A 的邊緣',
-    '再次入水後，游動週期從新的入水完成起算',
-  ],
+  assumptions: [],
   frames,
 }

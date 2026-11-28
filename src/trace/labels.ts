@@ -1,5 +1,5 @@
 /** Display text for trace values. */
-import type { CellKind, EnemyPhase, MarkKind } from './types'
+import type { EnemyPhase, MarkKind } from './types'
 
 export const PHASE_LABEL: Record<EnemyPhase, string> = {
   pending: '未進場',
@@ -11,14 +11,8 @@ export const PHASE_LABEL: Record<EnemyPhase, string> = {
   arrived: '抵達目的地',
 }
 
-export const MARK_LABEL: Record<MarkKind | 'none', string> = {
+export const MARK_LABEL: Record<MarkKind, string> = {
   fish: '魚',
   soldier: '兵',
   occupy: '占',
-  none: '無標號',
-}
-
-export const KIND_LABEL: Record<CellKind, string> = {
-  water: '水域',
-  land: '陸地',
 }

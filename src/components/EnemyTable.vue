@@ -1,14 +1,14 @@
 <script setup lang="ts">
-/** Every fish's phase and position at one frame. */
+/** Every fish with its position and phase at one frame. */
 import { PHASE_LABEL } from '../trace/labels'
 import type { EnemyState } from '../trace/types'
 
 defineProps<{ enemies: EnemyState[] }>()
 
 function detail(e: EnemyState): string {
-  if (e.phase === 'entering' && e.progress) return `${e.progress.done} / ${e.progress.total} tick`
-  if (e.phase === 'swimming' && e.target) return `游向 ${e.target}`
-  if (e.phase === 'waiting' && e.retryAt !== undefined) return `tick ${e.retryAt} 重試`
+  if (e.phase === 'entering' && e.progress) return `（${e.progress.done}/${e.progress.total}）`
+  if (e.phase === 'swimming' && e.target) return `（→ ${e.target}）`
+  if (e.phase === 'waiting' && e.retryAt !== undefined) return `（t=${e.retryAt}）`
   return ''
 }
 </script>
@@ -17,18 +17,18 @@ function detail(e: EnemyState): string {
   <table class="w-full text-left text-sm">
     <thead class="text-xs text-slate-500">
       <tr>
-        <th class="py-1 pr-3 font-medium">魚</th>
-        <th class="py-1 pr-3 font-medium">狀態</th>
-        <th class="py-1 pr-3 font-medium">位置</th>
-        <th class="py-1 font-medium">備註</th>
+        <th class="py-1 pr-3 font-medium">魚（位置）</th>
+        <th class="py-1 font-medium">狀態</th>
       </tr>
     </thead>
     <tbody>
       <tr v-for="e in enemies" :key="e.id" :data-enemy="e.id" class="border-t border-slate-100">
-        <td class="py-1 pr-3 font-mono">{{ e.id }}</td>
-        <td class="py-1 pr-3">{{ PHASE_LABEL[e.phase] }}</td>
-        <td class="py-1 pr-3">{{ e.cell ?? '—' }}</td>
-        <td class="py-1 text-slate-500">{{ detail(e) }}</td>
+        <td data-testid="fish" class="py-1 pr-3 font-mono">
+          {{ e.id }}<template v-if="e.cell">（{{ e.cell }}）</template>
+        </td>
+        <td data-testid="phase" class="py-1">
+          {{ PHASE_LABEL[e.phase] }}<span class="text-slate-500">{{ detail(e) }}</span>
+        </td>
       </tr>
     </tbody>
   </table>
