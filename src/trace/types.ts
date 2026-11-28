@@ -3,29 +3,29 @@
 /** A walkable cell of the map; X is a wall and never appears. */
 export type CellId = 'A' | 'B' | 'C'
 
-/** Whose mark sits on a cell. */
-export type MarkKind = 'enemy' | 'player'
+/**
+ * The glyph sitting on a cell: `fish` 魚 is an enemy's mark, `soldier` 兵 is ours,
+ * `occupy` 占 is placed by an enemy during its stealth wind-up.
+ */
+export type MarkKind = 'fish' | 'soldier' | 'occupy'
 
 /** One cell at one tick. */
 export interface CellState {
   /** `null` when the cell carries no mark. */
   mark: MarkKind | null
-  /** True while an enemy holds the cell during its stealth wind-up. */
-  locked: boolean
 }
 
 /** What an enemy is doing at one tick. */
-export type EnemyPhase =
-  'pending' | 'walking' | 'stealthing' | 'hidden' | 'shuttling' | 'waiting' | 'exited'
+export type EnemyPhase = 'pending' | 'walking' | 'stealthing' | 'hidden' | 'shuttling' | 'waiting'
 
 /** One enemy at one tick. */
 export interface EnemyState {
   /** Stable across frames, e.g. `E1`. */
   id: string
   phase: EnemyPhase
-  /** `null` before the enemy enters and after it leaves. */
+  /** `null` before the enemy enters. */
   cell: CellId | null
-  /** Destination cell, present only while `shuttling`. */
+  /** Destination cell, present only while `shuttling`: the check has passed, the 魚 not yet placed. */
   target?: CellId
   /** Ticks elapsed and required, present only while `stealthing`. */
   progress?: { done: number; total: number }

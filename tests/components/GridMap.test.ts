@@ -4,14 +4,23 @@ import GridMap from '../../src/components/GridMap.vue'
 import { makeFrame } from '../frame-fixture'
 
 describe('GridMap', () => {
-  it('GridMap shall label a cell carrying an enemy mark as 敵人標號.', () => {
-    const w = mount(GridMap, { props: { frame: makeFrame({ cells: { C: { mark: 'enemy' } } }) } })
-    expect(w.get('[data-cell="C"] [data-testid="mark"]').text()).toBe('敵人標號')
+  it.each([
+    ['fish', '魚'],
+    ['soldier', '兵'],
+    ['occupy', '占'],
+  ] as const)('GridMap shall label a cell carrying a %s mark with its glyph %s.', (mark, glyph) => {
+    const w = mount(GridMap, { props: { frame: makeFrame({ cells: { B: { mark } } }) } })
+    expect(w.get('[data-cell="B"] [data-testid="mark"]').text()).toContain(glyph)
   })
 
-  it('GridMap shall label a cell carrying a player mark as 玩家標號.', () => {
-    const w = mount(GridMap, { props: { frame: makeFrame({ cells: { B: { mark: 'player' } } }) } })
-    expect(w.get('[data-cell="B"] [data-testid="mark"]').text()).toBe('玩家標號')
+  it('GridMap shall label a cell carrying no mark as 無標號.', () => {
+    const w = mount(GridMap, { props: { frame: makeFrame() } })
+    expect(w.get('[data-cell="A"] [data-testid="mark"]').text()).toBe('無標號')
+  })
+
+  it('GridMap shall show the exit cell above A carrying a fixed 兵 mark.', () => {
+    const w = mount(GridMap, { props: { frame: makeFrame() } })
+    expect(w.get('[data-testid="exit-cell"]').text()).toContain('兵')
   })
 
   it('GridMap shall show each enemy inside the cell it occupies.', () => {
@@ -28,15 +37,9 @@ describe('GridMap', () => {
     expect(w.text()).not.toContain('E2')
   })
 
-  it('While a cell is locked, GridMap shall show a lock indicator in that cell.', () => {
-    const w = mount(GridMap, { props: { frame: makeFrame({ cells: { C: { locked: true } } }) } })
-    expect(w.find('[data-cell="C"] [data-testid="lock"]').exists()).toBe(true)
-    expect(w.find('[data-cell="B"] [data-testid="lock"]').exists()).toBe(false)
-  })
-
   it('While a cell has a mark deficit, GridMap shall show the deficit count in that cell.', () => {
     const frame = makeFrame({
-      cells: { B: { mark: 'player' } },
+      cells: { B: { mark: 'soldier' } },
       enemies: [{ id: 'E1', phase: 'hidden', cell: 'B' }],
     })
     const w = mount(GridMap, { props: { frame } })

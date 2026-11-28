@@ -8,9 +8,9 @@ export function enemiesIn(frame: Frame, cell: CellId): EnemyState[] {
   return frame.enemies.filter((e) => e.cell === cell)
 }
 
-/** How many hidden enemies in `cell` have no enemy mark to account for them. */
+/** How many hidden enemies in `cell` have no 魚 mark to account for them. */
 export function markDeficit(frame: Frame, cell: CellId): number {
   const hidden = enemiesIn(frame, cell).filter((e) => HIDDEN_PHASES.has(e.phase)).length
-  const covered = frame.cells[cell].mark === 'enemy' ? 1 : 0
+  const covered = frame.cells[cell].mark === 'fish' ? 1 : 0
   return Math.max(0, hidden - covered)
 }

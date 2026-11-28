@@ -26,9 +26,9 @@ describe('markDeficit', () => {
     expect(markDeficit(frame, 'B')).toBe(2)
   })
 
-  it('An enemy mark shall account for one hidden enemy in its cell.', () => {
+  it('A 魚 mark shall account for one hidden enemy in its cell.', () => {
     const frame = makeFrame({
-      cells: { B: { mark: 'enemy' } },
+      cells: { B: { mark: 'fish' } },
       enemies: [
         { id: 'E1', phase: 'hidden', cell: 'B' },
         { id: 'E2', phase: 'hidden', cell: 'B' },
@@ -37,9 +37,9 @@ describe('markDeficit', () => {
     expect(markDeficit(frame, 'B')).toBe(1)
   })
 
-  it('A player mark shall not account for any hidden enemy.', () => {
+  it('A 兵 mark shall not account for any hidden enemy.', () => {
     const frame = makeFrame({
-      cells: { B: { mark: 'player' } },
+      cells: { B: { mark: 'soldier' } },
       enemies: [{ id: 'E1', phase: 'hidden', cell: 'B' }],
     })
     expect(markDeficit(frame, 'B')).toBe(1)
@@ -52,14 +52,14 @@ describe('markDeficit', () => {
 
   it('A stealthing enemy shall not count toward markDeficit.', () => {
     const frame = makeFrame({
-      cells: { C: { locked: true } },
+      cells: { C: { mark: 'occupy' } },
       enemies: [{ id: 'E1', phase: 'stealthing', cell: 'C', progress: { done: 3, total: 8 } }],
     })
     expect(markDeficit(frame, 'C')).toBe(0)
   })
 
-  it('If a cell holds an enemy mark and no hidden enemy, then markDeficit shall return 0.', () => {
-    const frame = makeFrame({ cells: { A: { mark: 'enemy' } } })
+  it('If a cell holds a 魚 mark and no hidden enemy, then markDeficit shall return 0.', () => {
+    const frame = makeFrame({ cells: { A: { mark: 'fish' } } })
     expect(markDeficit(frame, 'A')).toBe(0)
   })
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The 2×2 map at one frame: marks, locks, enemies per cell, and missing enemy marks. */
+/** The 2×2 map at one frame: marks, enemies per cell, missing 魚 marks, and the blocked exit. */
 import { computed } from 'vue'
 import { enemiesIn, markDeficit } from '../trace/derive'
 import { MARK_LABEL, PHASE_LABEL } from '../trace/labels'
@@ -8,8 +8,9 @@ import type { CellId, EnemyState, Frame, MarkKind } from '../trace/types'
 const props = defineProps<{ frame: Frame }>()
 
 const MARK_CLASS: Record<MarkKind | 'none', string> = {
-  enemy: 'bg-rose-100 text-rose-800 ring-rose-300',
-  player: 'bg-sky-100 text-sky-800 ring-sky-300',
+  fish: 'bg-rose-100 text-rose-800 ring-rose-300',
+  soldier: 'bg-sky-100 text-sky-800 ring-sky-300',
+  occupy: 'bg-amber-100 text-amber-800 ring-amber-300',
   none: 'bg-slate-100 text-slate-500 ring-slate-200',
 }
 
@@ -19,7 +20,6 @@ const cells = computed(() =>
     const mark: MarkKind | 'none' = state.mark ?? 'none'
     return {
       id,
-      locked: state.locked,
       mark,
       enemies: enemiesIn(props.frame, id),
       deficit: markDeficit(props.frame, id),
@@ -45,8 +45,12 @@ function enemyDetail(e: EnemyState): string {
   <div
     class="grid grid-cols-[repeat(2,minmax(0,11rem))_4rem] grid-rows-[3rem_repeat(2,11rem)] gap-2"
   >
-    <div class="col-start-1 row-start-1 flex items-end justify-center text-sm text-slate-500">
-      ↑ 出口
+    <div
+      data-testid="exit-cell"
+      class="col-start-1 row-start-1 flex items-center justify-between rounded-lg border-2 border-dashed border-slate-300 px-2 text-sm text-slate-500"
+    >
+      <span>出口格（堵死）</span>
+      <span :class="[MARK_CLASS.soldier, 'rounded px-2 py-0.5 text-xs ring-1']">兵</span>
     </div>
 
     <div
@@ -66,16 +70,7 @@ function enemyDetail(e: EnemyState): string {
         cell.deficit > 0 ? 'border-red-500' : 'border-slate-300',
       ]"
     >
-      <header class="flex items-center justify-between">
-        <span class="text-2xl font-bold text-slate-700">{{ cell.id }}</span>
-        <span
-          v-if="cell.locked"
-          data-testid="lock"
-          class="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800"
-        >
-          鎖定
-        </span>
-      </header>
+      <header class="text-2xl font-bold text-slate-700">{{ cell.id }}</header>
 
       <span
         data-testid="mark"
@@ -100,7 +95,7 @@ function enemyDetail(e: EnemyState): string {
         data-testid="deficit"
         class="rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700"
       >
-        缺 {{ cell.deficit }} 個敵人標號
+        缺 {{ cell.deficit }} 個魚
       </p>
     </section>
   </div>
