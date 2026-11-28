@@ -1,18 +1,17 @@
 <script setup lang="ts">
-/** The map at one frame: cells A–D with marks, fish and missing 魚 marks; Y and the entry as notes. */
+/** The map at one frame: cells A–D with their mark and fish; Y and the entry as notes. */
 import { computed } from 'vue'
-import { enemiesIn, markDeficit } from '../trace/derive'
-import { KIND_LABEL, MARK_LABEL, PHASE_LABEL } from '../trace/labels'
-import { CELL_INFO, goalDistance, isWater } from '../trace/map'
+import { enemiesIn } from '../trace/derive'
+import { MARK_LABEL, PHASE_LABEL } from '../trace/labels'
+import { CELL_INFO, isWater } from '../trace/map'
 import type { CellId, EnemyState, Frame, MarkKind } from '../trace/types'
 
 const props = defineProps<{ frame: Frame }>()
 
-const MARK_CLASS: Record<MarkKind | 'none', string> = {
+const MARK_CLASS: Record<MarkKind, string> = {
   fish: 'bg-rose-100 text-rose-800 ring-rose-300',
   soldier: 'bg-indigo-100 text-indigo-800 ring-indigo-300',
   occupy: 'bg-amber-100 text-amber-800 ring-amber-300',
-  none: 'bg-white/70 text-slate-500 ring-slate-200',
 }
 
 const ROW_START = ['row-start-1', 'row-start-2', 'row-start-3']
@@ -26,16 +25,13 @@ const at = (id: CellId) => `${ROW_START[CELL_INFO[id].row]} ${COL_START[CELL_INF
 const cells = computed(() =>
   DRAWN.map((id) => {
     const info = CELL_INFO[id]
-    const water = isWater(id) ? id : null
-    const mark: MarkKind | 'none' | null = water ? (props.frame.cells[water].mark ?? 'none') : null
+    const mark: MarkKind | null = isWater(id) ? props.frame.cells[id].mark : null
     return {
       id,
       kind: info.kind,
       position: at(id),
-      distance: goalDistance(id),
       mark,
       enemies: enemiesIn(props.frame, id),
-      deficit: water ? markDeficit(props.frame, water) : 0,
     }
   }),
 )
@@ -88,26 +84,19 @@ function enemyDetail(e: EnemyState): string {
       :data-kind="cell.kind"
       :class="[
         cell.position,
-        'flex flex-col gap-1.5 rounded-lg border-2 p-2',
+        'flex flex-col gap-1.5 rounded-lg border-2 border-slate-300 p-2',
         cell.kind === 'water' ? 'bg-sky-50' : 'bg-[#d9b56f]',
-        cell.deficit > 0 ? 'border-red-500' : 'border-slate-300',
       ]"
     >
-      <header class="flex items-baseline justify-between">
+      <header class="flex items-center gap-2">
         <span class="text-2xl font-bold text-slate-700">{{ cell.id }}</span>
-        <span class="text-xs text-slate-500">
-          {{ KIND_LABEL[cell.kind] }}
-        </span>
+        <span
+          v-if="cell.mark"
+          data-testid="mark"
+          :class="[MARK_CLASS[cell.mark], 'rounded px-1.5 py-0.5 text-base leading-none ring-1']"
+          >{{ MARK_LABEL[cell.mark] }}</span
+        >
       </header>
-
-      <p data-testid="distance" class="text-xs text-slate-400">距離 {{ cell.distance }}</p>
-
-      <span
-        v-if="cell.mark"
-        data-testid="mark"
-        :class="[MARK_CLASS[cell.mark], 'self-start rounded px-2 py-0.5 text-xs ring-1']"
-        >{{ MARK_LABEL[cell.mark] }}</span
-      >
 
       <ul class="flex flex-1 flex-wrap content-start gap-1">
         <li
@@ -120,14 +109,6 @@ function enemyDetail(e: EnemyState): string {
           <span v-if="enemyDetail(e)" class="text-slate-300">{{ enemyDetail(e) }}</span>
         </li>
       </ul>
-
-      <p
-        v-if="cell.deficit > 0"
-        data-testid="deficit"
-        class="rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700"
-      >
-        缺 {{ cell.deficit }} 個魚
-      </p>
     </section>
   </div>
 </template>

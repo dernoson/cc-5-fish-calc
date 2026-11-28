@@ -25,6 +25,22 @@ describe('sampleTrace', () => {
     expect(last.enemies.filter((e) => e.phase === 'arrived').map((e) => e.id)).toEqual(['F3', 'F4'])
   })
 
+  it('When a fish leaves the water onto D, sampleTrace shall show it at A 9 ticks later.', () => {
+    const exits = frames.flatMap((f, i) =>
+      f.enemies
+        .filter((e) => e.phase === 'walking' && e.cell === 'D')
+        .filter((e) => frames[i - 1]?.enemies.find((p) => p.id === e.id)?.cell !== 'D')
+        .map((e) => ({ id: e.id, tick: f.tick, index: i })),
+    )
+    expect(exits.length).toBeGreaterThan(0)
+    for (const x of exits) {
+      const atA = frames
+        .slice(x.index + 1)
+        .find((f) => f.enemies.find((e) => e.id === x.id)?.cell === 'A')
+      expect(atA?.tick).toBe(x.tick + 9)
+    }
+  })
+
   it('sampleTrace shall include a fish leaving the water onto D.', () => {
     expect(frames.some((f) => f.enemies.some((e) => e.phase === 'walking' && e.cell === 'D'))).toBe(
       true,

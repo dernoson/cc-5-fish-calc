@@ -8,14 +8,23 @@ describe('GridMap', () => {
     ['fish', '魚'],
     ['soldier', '兵'],
     ['occupy', '占'],
-  ] as const)('GridMap shall label a cell carrying a %s mark with its glyph %s.', (mark, glyph) => {
-    const w = mount(GridMap, { props: { frame: makeFrame({ cells: { B: { mark } } }) } })
-    expect(w.get('[data-cell="B"] [data-testid="mark"]').text()).toContain(glyph)
+  ] as const)(
+    "GridMap shall show a cell's %s mark as its glyph %s next to the cell letter.",
+    (mark, glyph) => {
+      const w = mount(GridMap, { props: { frame: makeFrame({ cells: { B: { mark } } }) } })
+      expect(w.get('[data-cell="B"] header [data-testid="mark"]').text()).toBe(glyph)
+    },
+  )
+
+  it('GridMap shall show nothing for the mark of an unmarked cell.', () => {
+    const w = mount(GridMap, { props: { frame: makeFrame() } })
+    expect(w.find('[data-cell="A"] [data-testid="mark"]').exists()).toBe(false)
   })
 
-  it('GridMap shall label a cell carrying no mark as 無標號.', () => {
+  it("GridMap shall show neither a cell's kind nor its distance to Y as text.", () => {
     const w = mount(GridMap, { props: { frame: makeFrame() } })
-    expect(w.get('[data-cell="A"] [data-testid="mark"]').text()).toBe('無標號')
+    expect(w.get('[data-cell="C"]').text()).not.toMatch(/水域|陸地|距離/)
+    expect(w.get('[data-cell="D"]').text()).not.toMatch(/水域|陸地|距離/)
   })
 
   it('GridMap shall render exactly the cells A, B, C and D.', () => {
@@ -63,12 +72,6 @@ describe('GridMap', () => {
     expect(w.get('[data-cell="C"]').attributes('data-kind')).toBe('water')
   })
 
-  it("GridMap shall show each cell's distance to Y.", () => {
-    const w = mount(GridMap, { props: { frame: makeFrame() } })
-    expect(w.get('[data-cell="C"] [data-testid="distance"]').text()).toContain('3')
-    expect(w.get('[data-cell="D"] [data-testid="distance"]').text()).toContain('2')
-  })
-
   it('GridMap shall show a walking fish on the land cell it stands on.', () => {
     const frame = makeFrame({ enemies: [{ id: 'F1', phase: 'walking', cell: 'D' }] })
     const w = mount(GridMap, { props: { frame } })
@@ -89,13 +92,13 @@ describe('GridMap', () => {
     expect(w.text()).not.toContain('F2')
   })
 
-  it('While a cell has a mark deficit, GridMap shall show the deficit count in that cell.', () => {
+  it('While a fish is in the water of a cell with no 魚, GridMap shall show no deficit warning.', () => {
     const frame = makeFrame({
       cells: { B: { mark: 'soldier' } },
       enemies: [{ id: 'F1', phase: 'inWater', cell: 'B' }],
     })
     const w = mount(GridMap, { props: { frame } })
-    expect(w.get('[data-cell="B"] [data-testid="deficit"]').text()).toContain('1')
-    expect(w.find('[data-cell="C"] [data-testid="deficit"]').exists()).toBe(false)
+    expect(w.get('[data-cell="B"]').text()).not.toContain('缺')
+    expect(w.get('[data-cell="B"]').classes()).not.toContain('border-red-500')
   })
 })
