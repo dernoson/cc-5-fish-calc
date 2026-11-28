@@ -16,10 +16,12 @@ describe('EnemyTable', () => {
     expect(w.get('[data-enemy="F2"]').text()).toContain('未進場')
   })
 
-  it('While a fish is waiting, EnemyTable shall show the tick of its next attempt.', () => {
+  it('While a fish is waiting, EnemyTable shall show the tick of its next attempt in its phase cell.', () => {
     const w = mount(EnemyTable, {
       props: { enemies: [{ id: 'F1', phase: 'waiting', cell: 'B', retryAt: 160 }] },
     })
-    expect(w.get('[data-enemy="F1"]').text()).toContain('160')
+    const phase = w.get('[data-enemy="F1"] [data-testid="phase"]').text()
+    expect(phase).toContain('等待重試')
+    expect(phase).toContain('160')
   })
 })

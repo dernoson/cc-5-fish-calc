@@ -42,28 +42,11 @@ describe('GridMap', () => {
     expect(w.find('[data-cell="D"] [data-testid="mark"]').exists()).toBe(false)
   })
 
-  it('GridMap shall note above A that Y holds a fixed 兵 and reaching it is a failure.', () => {
-    const w = mount(GridMap, { props: { frame: makeFrame() } })
-    const goal = w.get('[data-testid="goal"]').text()
-    expect(goal).toContain('Y')
-    expect(goal).toContain('兵')
-    expect(goal).toContain('失敗')
-  })
-
-  it('GridMap shall list the fish that have reached Y in the note above A.', () => {
-    const frame = makeFrame({
-      enemies: [
-        { id: 'F1', phase: 'arrived', cell: 'Y' },
-        { id: 'F2', phase: 'inWater', cell: 'A' },
-      ],
-    })
+  it('GridMap shall show no note for the destination or the entry.', () => {
+    const frame = makeFrame({ enemies: [{ id: 'F1', phase: 'arrived', cell: 'Y' }] })
     const w = mount(GridMap, { props: { frame } })
-    expect(w.findAll('[data-testid="arrived"]').map((e) => e.text())).toEqual(['F1'])
-  })
-
-  it('GridMap shall mark the entry beside C.', () => {
-    const w = mount(GridMap, { props: { frame: makeFrame() } })
-    expect(w.get('[data-testid="entry"]').text()).toContain('進場')
+    expect(w.text()).not.toMatch(/Y|進場|目的地/)
+    expect(w.text()).not.toContain('F1')
   })
 
   it('GridMap shall color land cells differently from water cells.', () => {

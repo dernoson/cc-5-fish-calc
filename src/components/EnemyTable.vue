@@ -8,7 +8,6 @@ defineProps<{ enemies: EnemyState[] }>()
 function detail(e: EnemyState): string {
   if (e.phase === 'entering' && e.progress) return `${e.progress.done} / ${e.progress.total} tick`
   if (e.phase === 'swimming' && e.target) return `游向 ${e.target}`
-  if (e.phase === 'waiting' && e.retryAt !== undefined) return `tick ${e.retryAt} 重試`
   return ''
 }
 </script>
@@ -26,7 +25,12 @@ function detail(e: EnemyState): string {
     <tbody>
       <tr v-for="e in enemies" :key="e.id" :data-enemy="e.id" class="border-t border-slate-100">
         <td class="py-1 pr-3 font-mono">{{ e.id }}</td>
-        <td class="py-1 pr-3">{{ PHASE_LABEL[e.phase] }}</td>
+        <td data-testid="phase" class="py-1 pr-3">
+          {{ PHASE_LABEL[e.phase] }}
+          <span v-if="e.phase === 'waiting' && e.retryAt !== undefined" class="text-slate-500"
+            >（t={{ e.retryAt }}）</span
+          >
+        </td>
         <td class="py-1 pr-3">{{ e.cell ?? '—' }}</td>
         <td class="py-1 text-slate-500">{{ detail(e) }}</td>
       </tr>

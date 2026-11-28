@@ -19,6 +19,20 @@ describe('PlaybackControls', () => {
     expect(w.emitted('update:index')).toEqual([[1]])
   })
 
+  it('PlaybackControls shall label its buttons 上一事件, 播放 and 下一事件.', () => {
+    const w = mount(PlaybackControls, { props: { index: 2, count: 5 } })
+    expect(w.get('[data-testid="prev"]').attributes('aria-label')).toBe('上一事件')
+    expect(w.get('[data-testid="play"]').attributes('aria-label')).toBe('播放')
+    expect(w.get('[data-testid="next"]').attributes('aria-label')).toBe('下一事件')
+  })
+
+  it('While playing, PlaybackControls shall label the play button 暫停.', async () => {
+    vi.useFakeTimers()
+    const w = mount(PlaybackControls, { props: { index: 1, count: 5 } })
+    await w.get('[data-testid="play"]').trigger('click')
+    expect(w.get('[data-testid="play"]').attributes('aria-label')).toBe('暫停')
+  })
+
   it('While at the first frame, PlaybackControls shall disable previous.', () => {
     const w = mount(PlaybackControls, { props: { index: 0, count: 5 } })
     expect(w.get('[data-testid="prev"]').attributes('disabled')).toBeDefined()

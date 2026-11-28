@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The map at one frame: cells A–D with their mark and fish; Y and the entry as notes. */
+/** The map at one frame: cells A–D with their mark and fish. */
 import { computed } from 'vue'
 import { enemiesIn } from '../trace/derive'
 import { MARK_LABEL, PHASE_LABEL } from '../trace/labels'
@@ -14,10 +14,11 @@ const MARK_CLASS: Record<MarkKind, string> = {
   occupy: 'bg-amber-100 text-amber-800 ring-amber-300',
 }
 
-const ROW_START = ['row-start-1', 'row-start-2', 'row-start-3']
-const COL_START = ['', 'col-start-1', 'col-start-2', 'col-start-3']
+/** Grid rows by map row; map row 0 (Y) is not drawn. */
+const ROW_START = ['', 'row-start-1', 'row-start-2']
+const COL_START = ['', 'col-start-1', 'col-start-2']
 
-/** The cells drawn as boxes; Y and X are drawn as notes in their grid slots instead. */
+/** The cells drawn; X and Y are known to the reader and left out. */
 const DRAWN: readonly CellId[] = ['A', 'B', 'D', 'C']
 
 const at = (id: CellId) => `${ROW_START[CELL_INFO[id].row]} ${COL_START[CELL_INFO[id].col]}`
@@ -36,8 +37,6 @@ const cells = computed(() =>
   }),
 )
 
-const arrived = computed(() => props.frame.enemies.filter((e) => e.phase === 'arrived'))
-
 function enemyDetail(e: EnemyState): string {
   if (e.phase === 'entering' && e.progress) return `${e.progress.done}/${e.progress.total}`
   if (e.phase === 'swimming' && e.target) return `→ ${e.target}`
@@ -47,36 +46,7 @@ function enemyDetail(e: EnemyState): string {
 </script>
 
 <template>
-  <div
-    class="grid grid-cols-[repeat(2,minmax(0,10rem))_6rem] grid-rows-[auto_repeat(2,10rem)] gap-2"
-  >
-    <div
-      data-testid="goal"
-      :class="[
-        at('Y'),
-        'flex flex-col gap-1 rounded-lg border-2 border-dashed border-indigo-400 px-2 py-1 text-xs text-slate-600',
-      ]"
-    >
-      <p>↑ Y：固定放兵，走上去即失敗</p>
-      <p v-if="arrived.length" class="flex flex-wrap items-center gap-1 text-red-700">
-        已抵達：
-        <span
-          v-for="e in arrived"
-          :key="e.id"
-          data-testid="arrived"
-          class="rounded-full bg-red-600 px-2 py-0.5 text-white"
-          >{{ e.id }}</span
-        >
-      </p>
-    </div>
-
-    <div
-      data-testid="entry"
-      :class="[at('X'), 'flex items-center text-xs leading-snug text-slate-500']"
-    >
-      ← 進場<br />（踩上 C 邊緣）
-    </div>
-
+  <div class="grid grid-cols-[repeat(2,minmax(0,10rem))] grid-rows-[repeat(2,10rem)] gap-2">
     <section
       v-for="cell in cells"
       :key="cell.id"
