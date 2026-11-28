@@ -13,4 +13,6 @@ export const sampleScenario: Scenario = {
   placeSoldier: [],
   removeSoldier: [],
   notes: [],
+  forbidPlace: [],
+  forbidRemove: [],
 }

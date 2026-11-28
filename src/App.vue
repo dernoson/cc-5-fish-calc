@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import PlannerControl from './components/PlannerControl.vue'
 import ScenarioIO from './components/ScenarioIO.vue'
 import TraceViewer from './components/TraceViewer.vue'
 import { sampleScenario } from './data/sample-scenario'
@@ -22,7 +23,10 @@ function load(next: Scenario) {
   <main class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 text-slate-800">
     <header class="flex items-start justify-between gap-4">
       <h1 class="text-2xl font-bold">魚行 race condition 模擬</h1>
-      <ScenarioIO :scenario="scenario" @update:scenario="load" />
+      <div class="flex items-start gap-3">
+        <PlannerControl :scenario="scenario" @update:scenario="(s) => (scenario = s)" />
+        <ScenarioIO :scenario="scenario" @update:scenario="load" />
+      </div>
     </header>
     <TraceViewer
       :key="runId"

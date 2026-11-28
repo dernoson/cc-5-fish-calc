@@ -15,6 +15,12 @@ export interface Note {
   text: string
 }
 
+/** A span of ticks, both ends included. */
+export interface Interval {
+  from: number
+  to: number
+}
+
 /** Everything a simulation needs: when each fish arrives and what the player does. */
 export interface Scenario {
   version: 1
@@ -23,6 +29,10 @@ export interface Scenario {
   placeSoldier: SoldierAction[]
   removeSoldier: SoldierAction[]
   notes: Note[]
+  /** Ticks at which the planner may not place a 兵, on any cell. */
+  forbidPlace: Interval[]
+  /** Ticks at which the planner may not remove a 兵, on any cell. */
+  forbidRemove: Interval[]
 }
 
 /** The outcome of reading a scenario file; `error` names the offending field. */
@@ -67,7 +77,19 @@ function notesAt(root: Record<string, unknown>): Note[] {
   })
 }
 
-/** Reads a scenario file's text, checking every field; `notes` may be left out. */
+function intervalsAt(root: Record<string, unknown>, key: string): Interval[] {
+  if (root[key] === undefined) return []
+  return listAt(root, key).map((v, i) => {
+    const path = `${key}[${i}]`
+    if (!isRecord(v)) throw new FieldError(`${path} 必須是物件`)
+    const from = tickAt(v.from, `${path}.from`)
+    const to = tickAt(v.to, `${path}.to`)
+    if (to < from) throw new FieldError(`${path} 的 to 不可小於 from`)
+    return { from, to }
+  })
+}
+
+/** Reads a scenario file's text, checking every field; `notes` and the intervals may be left out. */
 export function parseScenario(text: string): ParseResult {
   let root: unknown
   try {
@@ -95,6 +117,8 @@ export function parseScenario(text: string): ParseResult {
         placeSoldier: actionsAt(root, 'placeSoldier'),
         removeSoldier: actionsAt(root, 'removeSoldier'),
         notes: notesAt(root),
+        forbidPlace: intervalsAt(root, 'forbidPlace'),
+        forbidRemove: intervalsAt(root, 'forbidRemove'),
       },
     }
   } catch (e) {

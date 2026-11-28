@@ -15,4 +15,6 @@ export const handScenario: Scenario = {
   ],
   removeSoldier: [{ tick: 135, cell: 'B' }],
   notes: [],
+  forbidPlace: [],
+  forbidRemove: [],
 }

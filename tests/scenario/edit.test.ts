@@ -20,6 +20,8 @@ const base: Scenario = {
     { tick: 15, cell: 'C' },
   ],
   notes: [{ tick: 5, text: 'start' }],
+  forbidPlace: [],
+  forbidRemove: [],
 }
 
 describe('updateAction', () => {
