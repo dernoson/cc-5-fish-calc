@@ -7,3 +7,6 @@ dist
 .claude/skills/
 CLAUDE.md
 .claude/settings.local.json
+
+# plan-history：head.md 由各開發者本機產生，不 commit
+docs/plan-history/head.md
