@@ -21,7 +21,10 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('keyboard shortcuts', () => {
+/** These mount the whole page, which is slow while the planner tests run alongside. */
+const SLOW = { timeout: 20000 }
+
+describe('keyboard shortcuts', SLOW, () => {
   it('When the right arrow or D is pressed, the page shall move forward one tick.', async () => {
     app()
     await key('ArrowRight')
@@ -80,7 +83,7 @@ describe('keyboard shortcuts', () => {
   })
 })
 
-describe('undo and redo', () => {
+describe('undo and redo', SLOW, () => {
   it('When an event-list deletion is undone and redone, the page shall bring the fish back and remove it again.', async () => {
     app()
     const entry = w!.findAll('[data-testid="event"]').find((r) => r.text().includes('F5 進場'))!

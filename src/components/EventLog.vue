@@ -6,7 +6,14 @@
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import type { ActionChange, ActionRef, NewAction } from '../scenario/edit'
 import type { PlayerCell } from '../scenario/scenario'
-import { formatEvent, groupRows, type LogRow } from '../trace/events'
+import {
+  eventTone,
+  formatEvent,
+  groupRows,
+  isTrap,
+  type EventTone,
+  type LogRow,
+} from '../trace/events'
 import { formatTime, parseTime } from '../trace/time'
 import type { Frame, TraceEvent } from '../trace/types'
 
@@ -140,11 +147,23 @@ watch(
   },
 )
 
-const rowClass = (r: LogRow) => [
-  'group/row flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-slate-100',
-  isCurrent(r) ? 'bg-amber-50' : '',
-  isFuture(r) ? 'opacity-40' : '',
-]
+/** Text colour of the important events; an arrival at Y is a failure, so it is red and bold. */
+const TONE_CLASS: Record<EventTone, string> = {
+  enter: 'text-sky-700',
+  place: 'text-indigo-700',
+  remove: 'text-amber-700',
+  arrived: 'font-semibold text-red-600',
+}
+
+const rowClass = (r: LogRow) => {
+  const tone = eventTone(r.event)
+  return [
+    'group/row flex cursor-pointer items-center gap-2 rounded px-2 py-1 hover:bg-slate-100',
+    isCurrent(r) ? 'bg-amber-50' : '',
+    isFuture(r) ? 'opacity-40' : '',
+    tone ? TONE_CLASS[tone] : '',
+  ]
+}
 
 const inputClass = 'rounded border border-slate-300 px-1.5 py-0.5 text-xs'
 const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate-200'
@@ -243,6 +262,7 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
           data-testid="event"
           :data-current="isCurrent(item.row)"
           :data-future="isFuture(item.row)"
+          :data-tone="eventTone(item.row.event) ?? undefined"
           :class="rowClass(item.row)"
           @click="emit('select', item.row.frame)"
         >
@@ -257,6 +277,13 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
               class="ml-1 rounded bg-violet-100 px-1 text-xs text-violet-700"
               title="自動規劃加上的操作；重新規劃時會被取代"
               >規劃</span
+            >
+            <span
+              v-if="isTrap(frames, item.row.frame, item.row.event)"
+              data-testid="trap-tag"
+              class="ml-1 rounded bg-emerald-100 px-1 text-xs text-emerald-700"
+              title="魚游到的格子上是兵，魚字沒放上，牠會卡在那裡"
+              >卡魚</span
             >
           </span>
           <template v-if="actionOf(item.row.event)">
