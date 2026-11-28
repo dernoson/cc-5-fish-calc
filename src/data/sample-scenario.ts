@@ -1,4 +1,4 @@
-/** The page's default scenario: five fish entering at the ticks the user gave, no player actions. */
+/** The page's default scenario: five fish entering at the ticks the user gave, no player actions, and a few demo limits for the planner. */
 import type { Scenario } from '../scenario/scenario'
 
 export const sampleScenario: Scenario = {
@@ -13,4 +13,9 @@ export const sampleScenario: Scenario = {
   placeSoldier: [],
   removeSoldier: [],
   notes: [],
+  forbidPlace: [
+    { from: 5200, to: 5400 },
+    { from: 6500, to: 7000 },
+  ],
+  forbidRemove: [{ from: 5500, to: 5700 }],
 }

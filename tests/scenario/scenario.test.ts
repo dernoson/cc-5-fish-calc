@@ -8,6 +8,8 @@ const valid = {
   placeSoldier: [{ tick: 3, cell: 'B' }],
   removeSoldier: [],
   notes: [{ tick: 4, text: 'hi' }],
+  forbidPlace: [{ from: 10, to: 20 }],
+  forbidRemove: [],
 }
 
 const errorOf = (value: unknown) => {
@@ -58,6 +60,18 @@ describe('parseScenario', () => {
     delete rest.notes
     const r = parseScenario(JSON.stringify(rest))
     expect(r.ok && r.scenario.notes).toEqual([])
+  })
+
+  it('If the forbidden intervals are missing, then parseScenario shall read them as empty lists.', () => {
+    const rest: Record<string, unknown> = { ...valid }
+    delete rest.forbidPlace
+    delete rest.forbidRemove
+    const r = parseScenario(JSON.stringify(rest))
+    expect(r.ok && [r.scenario.forbidPlace, r.scenario.forbidRemove]).toEqual([[], []])
+  })
+
+  it('If an interval ends before it starts, then parseScenario shall report its path.', () => {
+    expect(errorOf({ ...valid, forbidRemove: [{ from: 9, to: 3 }] })).toContain('forbidRemove[0]')
   })
 
   it('If a note has no text, then parseScenario shall report its path.', () => {
