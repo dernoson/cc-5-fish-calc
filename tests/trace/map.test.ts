@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { CELL_INFO, PRESET_SOLDIER, goalDistance, isWater } from '../../src/trace/map'
+import { CELL_INFO, goalDistance, isWater } from '../../src/trace/map'
 
 describe('CELL_INFO', () => {
   it('CELL_INFO shall classify D as land and every other cell as water.', () => {
@@ -17,12 +17,6 @@ describe('isWater', () => {
       'X',
       'Y',
     ])
-  })
-})
-
-describe('PRESET_SOLDIER', () => {
-  it('PRESET_SOLDIER shall hold exactly X and Y.', () => {
-    expect([...PRESET_SOLDIER].sort()).toEqual(['X', 'Y'])
   })
 })
 

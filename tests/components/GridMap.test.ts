@@ -18,14 +18,14 @@ describe('GridMap', () => {
     expect(w.get('[data-cell="A"] [data-testid="mark"]').text()).toBe('無標號')
   })
 
-  it('GridMap shall render all six cells of the map.', () => {
+  it('GridMap shall render exactly the cells A, B, C and D.', () => {
     const w = mount(GridMap, { props: { frame: makeFrame() } })
     expect(
       w
         .findAll('[data-cell]')
         .map((c) => c.attributes('data-cell'))
         .sort(),
-    ).toEqual(['A', 'B', 'C', 'D', 'X', 'Y'])
+    ).toEqual(['A', 'B', 'C', 'D'])
   })
 
   it('GridMap shall show no mark on a land cell.', () => {
@@ -33,18 +33,28 @@ describe('GridMap', () => {
     expect(w.find('[data-cell="D"] [data-testid="mark"]').exists()).toBe(false)
   })
 
-  it('GridMap shall label Y as the destination and X as the entry.', () => {
+  it('GridMap shall note above A that Y holds a fixed 兵 and reaching it is a failure.', () => {
     const w = mount(GridMap, { props: { frame: makeFrame() } })
-    expect(w.get('[data-cell="Y"]').text()).toContain('目的地')
-    expect(w.get('[data-cell="X"]').text()).toContain('入口')
+    const goal = w.get('[data-testid="goal"]').text()
+    expect(goal).toContain('Y')
+    expect(goal).toContain('兵')
+    expect(goal).toContain('失敗')
   })
 
-  it('GridMap shall outline exactly X and Y as preset 兵 cells.', () => {
+  it('GridMap shall list the fish that have reached Y in the note above A.', () => {
+    const frame = makeFrame({
+      enemies: [
+        { id: 'F1', phase: 'arrived', cell: 'Y' },
+        { id: 'F2', phase: 'inWater', cell: 'A' },
+      ],
+    })
+    const w = mount(GridMap, { props: { frame } })
+    expect(w.findAll('[data-testid="arrived"]').map((e) => e.text())).toEqual(['F1'])
+  })
+
+  it('GridMap shall mark the entry beside C.', () => {
     const w = mount(GridMap, { props: { frame: makeFrame() } })
-    expect(w.findAll('[data-preset-soldier]').map((c) => c.attributes('data-cell'))).toEqual([
-      'Y',
-      'X',
-    ])
+    expect(w.get('[data-testid="entry"]').text()).toContain('進場')
   })
 
   it('GridMap shall color land cells differently from water cells.', () => {

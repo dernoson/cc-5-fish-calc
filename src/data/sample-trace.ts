@@ -14,7 +14,7 @@ const frames: Frame[] = [
       pending('F2'),
     ],
     events: [
-      { actor: 'F1', cell: 'C', text: '從 X 來到 C 前；C 無字，放上占並開始入水（8 tick）' },
+      { actor: 'F1', cell: 'C', text: '進場，踩上 C 邊緣；C 無字，放上占並開始入水（8 tick）' },
     ],
   },
   {
@@ -66,7 +66,7 @@ const frames: Frame[] = [
       { id: 'F2', phase: 'entering', cell: 'C', progress: { done: 0, total: 8 } },
     ],
     events: [
-      { actor: 'F2', cell: 'C', text: '從 X 來到 C 前；C 無字，放上占並開始入水（8 tick）' },
+      { actor: 'F2', cell: 'C', text: '進場，踩上 C 邊緣；C 無字，放上占並開始入水（8 tick）' },
     ],
   },
   {

@@ -1,4 +1,4 @@
-/** The fixed map: each cell's kind and grid position, its distance to the destination Y, and the preset 兵 cells. */
+/** The fixed map: each cell's kind and grid position, and its distance to the destination Y. */
 import type { CellId, CellKind, WaterCellId } from './types'
 
 /** Kind and grid position (row 0 at the top, column 1 at the left) of every cell. */
@@ -10,9 +10,6 @@ export const CELL_INFO: Readonly<Record<CellId, { kind: CellKind; row: number; c
   C: { kind: 'water', row: 2, col: 2 },
   X: { kind: 'water', row: 2, col: 3 },
 }
-
-/** Water cells that always carry our 兵: X at the entry and Y at the destination. */
-export const PRESET_SOLDIER: ReadonlySet<WaterCellId> = new Set(['X', 'Y'])
 
 /** True for the cells that can carry a mark. */
 export function isWater(cell: CellId): cell is WaterCellId {

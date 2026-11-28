@@ -1,9 +1,9 @@
 <script setup lang="ts">
-/** The six-cell map at one frame: land and water, marks, fish per cell, and missing 魚 marks. */
+/** The map at one frame: cells A–D with marks, fish and missing 魚 marks; Y and the entry as notes. */
 import { computed } from 'vue'
 import { enemiesIn, markDeficit } from '../trace/derive'
 import { KIND_LABEL, MARK_LABEL, PHASE_LABEL } from '../trace/labels'
-import { CELL_INFO, PRESET_SOLDIER, goalDistance, isWater } from '../trace/map'
+import { CELL_INFO, goalDistance, isWater } from '../trace/map'
 import type { CellId, EnemyState, Frame, MarkKind } from '../trace/types'
 
 const props = defineProps<{ frame: Frame }>()
@@ -18,16 +18,20 @@ const MARK_CLASS: Record<MarkKind | 'none', string> = {
 const ROW_START = ['row-start-1', 'row-start-2', 'row-start-3']
 const COL_START = ['', 'col-start-1', 'col-start-2', 'col-start-3']
 
+/** The cells drawn as boxes; Y and X are drawn as notes in their grid slots instead. */
+const DRAWN: readonly CellId[] = ['A', 'B', 'D', 'C']
+
+const at = (id: CellId) => `${ROW_START[CELL_INFO[id].row]} ${COL_START[CELL_INFO[id].col]}`
+
 const cells = computed(() =>
-  (Object.keys(CELL_INFO) as CellId[]).map((id) => {
+  DRAWN.map((id) => {
     const info = CELL_INFO[id]
     const water = isWater(id) ? id : null
     const mark: MarkKind | 'none' | null = water ? (props.frame.cells[water].mark ?? 'none') : null
     return {
       id,
       kind: info.kind,
-      presetSoldier: water !== null && PRESET_SOLDIER.has(water),
-      position: `${ROW_START[info.row]} ${COL_START[info.col]}`,
+      position: at(id),
       distance: goalDistance(id),
       mark,
       enemies: enemiesIn(props.frame, id),
@@ -35,6 +39,8 @@ const cells = computed(() =>
     }
   }),
 )
+
+const arrived = computed(() => props.frame.enemies.filter((e) => e.phase === 'arrived'))
 
 function enemyDetail(e: EnemyState): string {
   if (e.phase === 'entering' && e.progress) return `${e.progress.done}/${e.progress.total}`
@@ -45,30 +51,52 @@ function enemyDetail(e: EnemyState): string {
 </script>
 
 <template>
-  <div class="grid grid-cols-[repeat(3,minmax(0,10rem))] grid-rows-[repeat(3,10rem)] gap-2">
+  <div
+    class="grid grid-cols-[repeat(2,minmax(0,10rem))_6rem] grid-rows-[auto_repeat(2,10rem)] gap-2"
+  >
+    <div
+      data-testid="goal"
+      :class="[
+        at('Y'),
+        'flex flex-col gap-1 rounded-lg border-2 border-dashed border-indigo-400 px-2 py-1 text-xs text-slate-600',
+      ]"
+    >
+      <p>↑ Y：固定放兵，走上去即失敗</p>
+      <p v-if="arrived.length" class="flex flex-wrap items-center gap-1 text-red-700">
+        已抵達：
+        <span
+          v-for="e in arrived"
+          :key="e.id"
+          data-testid="arrived"
+          class="rounded-full bg-red-600 px-2 py-0.5 text-white"
+          >{{ e.id }}</span
+        >
+      </p>
+    </div>
+
+    <div
+      data-testid="entry"
+      :class="[at('X'), 'flex items-center text-xs leading-snug text-slate-500']"
+    >
+      ← 進場<br />（踩上 C 邊緣）
+    </div>
+
     <section
       v-for="cell in cells"
       :key="cell.id"
       :data-cell="cell.id"
       :data-kind="cell.kind"
-      :data-preset-soldier="cell.presetSoldier || undefined"
       :class="[
         cell.position,
         'flex flex-col gap-1.5 rounded-lg border-2 p-2',
         cell.kind === 'water' ? 'bg-sky-50' : 'bg-[#d9b56f]',
-        cell.deficit > 0
-          ? 'border-red-500'
-          : cell.presetSoldier
-            ? 'border-indigo-500'
-            : 'border-slate-300',
+        cell.deficit > 0 ? 'border-red-500' : 'border-slate-300',
       ]"
     >
       <header class="flex items-baseline justify-between">
         <span class="text-2xl font-bold text-slate-700">{{ cell.id }}</span>
         <span class="text-xs text-slate-500">
           {{ KIND_LABEL[cell.kind] }}
-          <span v-if="cell.id === 'Y'" class="font-medium text-red-700">· 目的地</span>
-          <span v-if="cell.id === 'X'" class="font-medium text-slate-700">· 入口</span>
         </span>
       </header>
 
