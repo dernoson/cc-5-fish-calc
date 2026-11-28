@@ -1,5 +1,5 @@
 /** How trace events read in the event log, and how runs of swim failures fold together. */
-import type { TraceEvent } from './types'
+import type { Frame, TraceEvent } from './types'
 
 /** The log's text for `event`, or `null` for the kinds the log leaves out. */
 export function formatEvent(event: TraceEvent): string | null {
@@ -65,4 +65,40 @@ export function groupRows(rows: LogRow[]): LogItem[] {
   }
   flush()
   return items
+}
+
+/** How an important event is coloured in the log; `null` for the rest. */
+export type EventTone = 'enter' | 'place' | 'remove' | 'arrived'
+
+/** The tone of `event`: entries, places, removals (valid or not) and arrivals at Y. */
+export function eventTone(event: TraceEvent): EventTone | null {
+  switch (event.kind) {
+    case 'enter':
+      return 'enter'
+    case 'place':
+    case 'placeInvalid':
+      return 'place'
+    case 'remove':
+    case 'removeInvalid':
+      return 'remove'
+    case 'arrived':
+      return 'arrived'
+    default:
+      return null
+  }
+}
+
+/**
+ * True when `event`, a passed swim check in frame `index`, ends with the fish arriving the next tick
+ * on a cell that holds a 兵, so no 魚 is placed and the fish is trapped.
+ */
+export function isTrap(frames: Frame[], index: number, event: TraceEvent): boolean {
+  if (event.kind !== 'swimOk') return false
+  const next = frames[index + 1]
+  if (!next || next.tick !== frames[index]!.tick + 1) return false
+  const arrived = next.events.some(
+    (e) => e.kind === 'swimArrive' && e.fish === event.fish && !e.marked,
+  )
+  const to = event.to as keyof Frame['cells']
+  return arrived && next.cells[to]?.mark === 'soldier'
 }
