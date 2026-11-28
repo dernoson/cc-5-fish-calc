@@ -62,7 +62,7 @@ export interface Frame {
 export interface Trace {
   title: string
   description: string
-  /** What the trace leaves out or assumes that is not yet settled. */
+  /** What the trace assumes that is not yet settled; kept with the data, not shown on the page. */
   assumptions: string[]
   frames: Frame[]
 }
