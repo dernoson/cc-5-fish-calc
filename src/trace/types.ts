@@ -1,41 +1,48 @@
-/** Data shapes of a replayable trace: keyframe snapshots of the map, enemies and events. */
+/** Data shapes of a replayable trace: keyframe snapshots of the map, fish and events. */
 
-/** A walkable cell of the map; X is a wall and never appears. */
-export type CellId = 'A' | 'B' | 'C'
+/** A cell a fish can stand on: water cells A, B, C, D and land cells E (entry) and X. */
+export type CellId = 'A' | 'B' | 'C' | 'D' | 'E' | 'X'
+
+/** A cell that can carry a mark; only water cells can. D is the destination. */
+export type WaterCellId = 'A' | 'B' | 'C' | 'D'
+
+/** Whether a cell is water or land. */
+export type CellKind = 'water' | 'land'
 
 /**
- * The glyph sitting on a cell: `fish` 魚 is an enemy's mark, `soldier` 兵 is ours,
- * `occupy` 占 is placed by an enemy during its stealth wind-up.
+ * The glyph sitting on a water cell: `fish` 魚 is a fish's mark, `soldier` 兵 is ours,
+ * `occupy` 占 is placed by a fish while it enters the water.
  */
 export type MarkKind = 'fish' | 'soldier' | 'occupy'
 
-/** One cell at one tick. */
+/** One water cell at one tick. */
 export interface CellState {
   /** `null` when the cell carries no mark. */
   mark: MarkKind | null
 }
 
-/** What an enemy is doing at one tick. */
-export type EnemyPhase = 'pending' | 'walking' | 'stealthing' | 'hidden' | 'shuttling' | 'waiting'
+/** What a fish is doing at one tick. */
+export type EnemyPhase =
+  'pending' | 'walking' | 'entering' | 'inWater' | 'swimming' | 'waiting' | 'arrived'
 
-/** One enemy at one tick. */
+/** One fish at one tick. */
 export interface EnemyState {
-  /** Stable across frames, e.g. `E1`. */
+  /** Stable across frames, e.g. `F1`. */
   id: string
   phase: EnemyPhase
-  /** `null` before the enemy enters. */
+  /** `null` before the fish enters. */
   cell: CellId | null
-  /** Destination cell, present only while `shuttling`: the check has passed, the 魚 not yet placed. */
-  target?: CellId
-  /** Ticks elapsed and required, present only while `stealthing`. */
+  /** Destination cell, present only while `swimming`: the check has passed, the 魚 not yet placed. */
+  target?: WaterCellId
+  /** Ticks elapsed and required, present only while `entering`. */
   progress?: { done: number; total: number }
-  /** Tick of the next shuttle attempt, present only while `waiting`. */
+  /** Tick of the next attempt, present only while `waiting`. */
   retryAt?: number
 }
 
 /** Something that happened at a frame's tick. */
 export interface TraceEvent {
-  /** An enemy id, `player`, or `note` for narration. */
+  /** A fish id, `player`, or `note` for narration. */
   actor: string
   text: string
   cell?: CellId
@@ -46,7 +53,7 @@ export interface TraceEvent {
 /** Full snapshot at one tick; frames are only recorded for ticks with events. */
 export interface Frame {
   tick: number
-  cells: Record<CellId, CellState>
+  cells: Record<WaterCellId, CellState>
   enemies: EnemyState[]
   events: TraceEvent[]
 }
@@ -55,10 +62,7 @@ export interface Frame {
 export interface Trace {
   title: string
   description: string
-  /** Model assumptions the trace makes that are not yet settled. */
+  /** What the trace leaves out or assumes that is not yet settled. */
   assumptions: string[]
   frames: Frame[]
 }
-
-/** Every cell in path order, from entry to exit. */
-export const CELL_PATH: readonly CellId[] = ['C', 'B', 'A']

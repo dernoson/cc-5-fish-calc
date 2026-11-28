@@ -1,13 +1,14 @@
 /** Display text for trace values. */
-import type { EnemyPhase, MarkKind } from './types'
+import type { CellKind, EnemyPhase, MarkKind } from './types'
 
 export const PHASE_LABEL: Record<EnemyPhase, string> = {
   pending: '未進場',
   walking: '行走',
-  stealthing: '隱身中',
-  hidden: '隱身',
-  shuttling: '穿梭',
+  entering: '入水中',
+  inWater: '水中',
+  swimming: '游動中',
   waiting: '等待重試',
+  arrived: '抵達目的地',
 }
 
 export const MARK_LABEL: Record<MarkKind | 'none', string> = {
@@ -15,4 +16,9 @@ export const MARK_LABEL: Record<MarkKind | 'none', string> = {
   soldier: '兵',
   occupy: '占',
   none: '無標號',
+}
+
+export const KIND_LABEL: Record<CellKind, string> = {
+  water: '水域',
+  land: '陸地',
 }
