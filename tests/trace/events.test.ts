@@ -10,6 +10,8 @@ describe('formatEvent', () => {
     [{ kind: 'swimOk', fish: 'F1', from: 'C', to: 'B' }, 'F1 (C -> B) 游動成功'],
     [{ kind: 'exit', fish: 'F1', from: 'C', to: 'D' }, 'F1 (C -> D) 出水完成'],
     [{ kind: 'place', cell: 'B' }, '玩家放兵 (B)'],
+    [{ kind: 'arrived', fish: 'F4' }, 'F4 (Y) 抵達目的地'],
+    [{ kind: 'remove', cell: 'B' }, '玩家抽兵 (B)'],
   ] as [TraceEvent, string][])('formatEvent shall write %o as %s.', (event, text) => {
     expect(formatEvent(event)).toBe(text)
   })
@@ -17,8 +19,6 @@ describe('formatEvent', () => {
   it.each([
     { kind: 'walk', fish: 'F1', cell: 'C' },
     { kind: 'swimArrive', fish: 'F1', cell: 'B', marked: true },
-    { kind: 'arrived', fish: 'F1' },
-    { kind: 'remove', cell: 'B' },
     { kind: 'placeInvalid', cell: 'B' },
     { kind: 'removeInvalid', cell: 'B' },
   ] as TraceEvent[])(

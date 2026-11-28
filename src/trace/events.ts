@@ -16,6 +16,10 @@ export function formatEvent(event: TraceEvent): string | null {
       return `${event.fish} (${event.from} -> ${event.to}) 出水完成`
     case 'place':
       return `玩家放兵 (${event.cell})`
+    case 'remove':
+      return `玩家抽兵 (${event.cell})`
+    case 'arrived':
+      return `${event.fish} (Y) 抵達目的地`
     default:
       return null
   }
