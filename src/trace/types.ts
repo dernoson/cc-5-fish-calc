@@ -38,6 +38,11 @@ export interface EnemyState {
    * or since the last swim attempt (out of 120) while `inWater`.
    */
   progress?: { done: number; total: number }
+  /**
+   * The straight line a `walking` fish follows, in cell units with A's top-left corner at (0, 0),
+   * and the ticks it leaves the start and would reach the end.
+   */
+  walk?: { from: [number, number]; to: [number, number]; start: number; end: number }
 }
 
 /** Something that happened at a frame's tick. */

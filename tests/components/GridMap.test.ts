@@ -100,4 +100,30 @@ describe('GridMap', () => {
     expect(w.get('[data-cell="B"]').text()).not.toContain('缺')
     expect(w.get('[data-cell="B"]').classes()).not.toContain('border-red-500')
   })
+
+  it('While a fish is walking, GridMap shall draw its path and a dot at its position for the current tick.', () => {
+    const frame = makeFrame({
+      tick: 20,
+      enemies: [
+        {
+          id: 'F4',
+          phase: 'walking',
+          cell: 'B',
+          walk: { from: [2, 1.5], to: [0.5, 0], start: 0, end: 40 },
+        },
+      ],
+    })
+    const w = mount(GridMap, { props: { frame } })
+    const path = w.get('[data-testid="walk-path"]')
+    expect([path.attributes('x1'), path.attributes('y1')]).toEqual(['2', '1.5'])
+    expect([path.attributes('x2'), path.attributes('y2')]).toEqual(['0.5', '0'])
+    const dot = w.get('[data-testid="walk-dot"]')
+    expect([dot.attributes('cx'), dot.attributes('cy')]).toEqual(['1.25', '0.75'])
+  })
+
+  it('While no fish is walking, GridMap shall draw no path.', () => {
+    const frame = makeFrame({ enemies: [{ id: 'F1', phase: 'inWater', cell: 'B' }] })
+    const w = mount(GridMap, { props: { frame } })
+    expect(w.find('[data-testid="walk-path"]').exists()).toBe(false)
+  })
 })

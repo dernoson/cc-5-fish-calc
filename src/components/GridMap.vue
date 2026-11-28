@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The map at one frame: cells A–D with their mark and fish. */
+/** The map at one frame: cells A–D with their mark and fish, and the path of every walking fish. */
 import { computed } from 'vue'
 import { enemiesIn } from '../trace/derive'
 import { MARK_LABEL, PHASE_LABEL } from '../trace/labels'
@@ -44,6 +44,25 @@ function nearestAttemptFirst(enemies: EnemyState[]): EnemyState[] {
   return [...inWater.sort((a, b) => (b.progress?.done ?? 0) - (a.progress?.done ?? 0)), ...rest]
 }
 
+const round = (n: number) => Number(n.toFixed(4))
+
+/** Every walking fish's path, and where on it the fish is at the frame's tick. */
+const walks = computed(() =>
+  props.frame.enemies.flatMap((e) => {
+    if (e.phase !== 'walking' || !e.walk) return []
+    const { from, to, start, end } = e.walk
+    const f = Math.min(1, Math.max(0, (props.frame.tick - start) / (end - start)))
+    return [
+      {
+        id: e.id,
+        from,
+        to,
+        at: [round(from[0] + (to[0] - from[0]) * f), round(from[1] + (to[1] - from[1]) * f)],
+      },
+    ]
+  }),
+)
+
 function enemyDetail(e: EnemyState): string {
   if (e.progress) return `${e.progress.done}/${e.progress.total}`
   if (e.phase === 'swimming' && e.target) return `→ ${e.target}`
@@ -52,7 +71,9 @@ function enemyDetail(e: EnemyState): string {
 </script>
 
 <template>
-  <div class="grid grid-cols-[repeat(2,minmax(0,10rem))] grid-rows-[repeat(2,10rem)] gap-2">
+  <div
+    class="relative grid grid-cols-[repeat(2,minmax(0,10rem))] grid-rows-[repeat(2,10rem)] overflow-hidden rounded-lg border border-slate-300"
+  >
     <section
       v-for="cell in cells"
       :key="cell.id"
@@ -60,7 +81,7 @@ function enemyDetail(e: EnemyState): string {
       :data-kind="cell.kind"
       :class="[
         cell.position,
-        'flex flex-col gap-1.5 rounded-lg border-2 border-slate-300 p-2',
+        'flex flex-col gap-1.5 border border-slate-300 p-2',
         cell.kind === 'water' ? 'bg-sky-50' : 'bg-[#d9b56f]',
       ]"
     >
@@ -86,5 +107,42 @@ function enemyDetail(e: EnemyState): string {
         </li>
       </ul>
     </section>
+
+    <svg
+      viewBox="0 0 2 2"
+      class="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      aria-hidden="true"
+    >
+      <g v-for="w in walks" :key="w.id">
+        <line
+          data-testid="walk-path"
+          :x1="w.from[0]"
+          :y1="w.from[1]"
+          :x2="w.to[0]"
+          :y2="w.to[1]"
+          stroke="#334155"
+          stroke-width="0.015"
+          stroke-dasharray="0.05 0.04"
+        />
+        <circle
+          data-testid="walk-dot"
+          :cx="w.at[0]"
+          :cy="w.at[1]"
+          r="0.07"
+          fill="#e11d48"
+          stroke="white"
+          stroke-width="0.015"
+        />
+        <text
+          :x="w.at[0]! + 0.09"
+          :y="w.at[1]! + 0.04"
+          font-size="0.11"
+          font-weight="600"
+          fill="#9f1239"
+        >
+          {{ w.id }}
+        </text>
+      </g>
+    </svg>
   </div>
 </template>
