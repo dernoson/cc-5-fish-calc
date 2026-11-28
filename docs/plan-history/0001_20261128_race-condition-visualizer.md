@@ -48,6 +48,17 @@ issue https://github.com/dernoson/cc-5-fish-calc/issues/1 配發本 plan 的號�
 推論：敵人標號在檢查時不分屬於哪個敵人，行為上等同一個共用 token。這是連鎖得以發生的原因：
 新敵人給的標號可被先前卡死的敵人領走，卡死的對象因此轉移。此推論尚待使用者確認（0001#2）。
 
+### O3 · 2026-11-28 16:49:19+08:00 — 重播頁面落地
+
+`src/trace/`（`types.ts`、`derive.ts`、`labels.ts`）、`src/components/`（`GridMap`、`EnemyTable`、
+`PlaybackControls`、`EventLog`、`TraceViewer`）、`src/data/sample-trace.ts` 與 `App.vue` 寫入。
+`pnpm test` 6 個測試檔、25 個測試全部通過；`pnpm lint` 無問題；`pnpm build` 產出單一
+`dist/index.html`，88.24 kB。以 `file://` 開啟後，前進到 t=30 那一幀，B 格顯示紅框與
+「缺 1 個敵人標號」，事件紀錄中 t=24 的 race 事件以紅框標出。
+
+推論：`markDeficit`（格內隱身敵人數減去敵人標號數）足以在畫面上標出 race 的症狀，不需要在
+資料中另存「卡死」狀態；卡死只是 `waiting` 加上所在格的缺標號。
+
 ## 待辦
 
 ### 1 寫出本 plan 的待辦
@@ -115,24 +126,38 @@ issue https://github.com/dernoson/cc-5-fish-calc/issues/1 配發本 plan 的號�
 
 ### 9 Trace 資料型別與衍生函式
 
-- **state:** 待實作
-- **basis:** → O2
+- **state:** 完成
+- **basis:** → O2、O3
 
 `src/trace/` 下定義 `Trace`（關鍵幀快照 + 事件）與從快照算出「格內缺少的敵人標號數」等衍生
 資訊的純函式。型別不得預設 0001#2 至 0001#8 的答案。
 
+**沿革**
+
+- H1 · 2026-11-28 落地 —— `Trace`、`markDeficit`、`enemiesIn` 與 7 個測試 → O3
+
 ### 10 重播頁面元件
 
-- **state:** 待實作
+- **state:** 完成
 - **needs:** 0001#9
+- **basis:** → O3
 
 地圖格（標號、鎖定、格內敵人、缺標號警示、入口與出口）、敵人狀態表、播放控制（上一幀、
 下一幀、播放、拖曳）、事件紀錄，由重播容器組合後放進 `App.vue`。
 
+**沿革**
+
+- H1 · 2026-11-28 落地 —— 五個元件與 18 個元件測試 → O3
+
 ### 11 手寫範例 trace
 
-- **state:** 待實作
+- **state:** 完成
 - **needs:** 0001#9
+- **basis:** → O3
 
 兩名敵人與一次玩家標號介入，涵蓋正常隱身、race 發生、卡死、標號被領走。未決的時間參數以
 註明的假設值填入，並在頁面上標示為示意。
+
+**沿革**
+
+- H1 · 2026-11-28 落地 —— `src/data/sample-trace.ts`，14 幀，假設列於頁面頂端 → O3
