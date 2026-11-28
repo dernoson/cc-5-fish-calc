@@ -27,6 +27,7 @@ const scenario = (s: Partial<Scenario>): Scenario => ({
   fish: [],
   placeSoldier: [],
   removeSoldier: [],
+  notes: [],
   ...s,
 })
 
@@ -153,6 +154,18 @@ describe('simulate events', () => {
   it('simulate shall record each player action with its position in the input list.', () => {
     expect(eventsAt(135)).toEqual([{ kind: 'remove', cell: 'B', index: 0 }])
     expect(eventsAt(480)).toEqual([{ kind: 'place', cell: 'B', index: 1 }])
+  })
+
+  it('simulate shall record a note at its tick, after the player actions of that tick.', () => {
+    const { frames } = simulate({
+      ...sampleScenario,
+      notes: [
+        { tick: 128, text: 'race 來了' },
+        { tick: 1000, text: '中途' },
+      ],
+    })
+    expect(frameAt(frames, 128).events[2]).toEqual({ kind: 'note', text: 'race 來了', index: 0 })
+    expect(frameAt(frames, 1000).events).toEqual([{ kind: 'note', text: '中途', index: 1 }])
   })
 
   it('simulate shall record the start and the end of entering the water.', () => {

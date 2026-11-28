@@ -3,16 +3,19 @@ import type { PlayerCell, Scenario } from './scenario'
 
 /** Which action of a scenario: a fish's entry, or a soldier action by its position in its list. */
 export type ActionRef =
-  { type: 'enter'; fish: string } | { type: 'place' | 'remove'; index: number }
+  { type: 'enter'; fish: string } | { type: 'place' | 'remove' | 'note'; index: number }
 
 /** A new action to add. */
 export type NewAction =
-  { type: 'enter'; tick: number } | { type: 'place' | 'remove'; tick: number; cell: PlayerCell }
+  | { type: 'enter'; tick: number }
+  | { type: 'place' | 'remove'; tick: number; cell: PlayerCell }
+  | { type: 'note'; tick: number; text: string }
 
-/** Changes for an existing action; `cell` applies to soldier actions only. */
+/** Changes for an existing action; `cell` applies to soldier actions, `text` to notes. */
 export interface ActionChange {
   tick: number
   cell?: PlayerCell
+  text?: string
 }
 
 const listOf = (type: 'place' | 'remove') => (type === 'place' ? 'placeSoldier' : 'removeSoldier')
@@ -23,6 +26,14 @@ export function updateAction(scenario: Scenario, ref: ActionRef, change: ActionC
     return {
       ...scenario,
       fish: scenario.fish.map((f) => (f.id === ref.fish ? { ...f, enterTick: change.tick } : f)),
+    }
+  }
+  if (ref.type === 'note') {
+    return {
+      ...scenario,
+      notes: scenario.notes.map((n, i) =>
+        i === ref.index ? { tick: change.tick, text: change.text ?? n.text } : n,
+      ),
     }
   }
   const key = listOf(ref.type)
@@ -58,6 +69,9 @@ export function deleteAction(scenario: Scenario, ref: ActionRef): Scenario {
   if (ref.type === 'enter') {
     return { ...scenario, fish: scenario.fish.filter((f) => f.id !== ref.fish) }
   }
+  if (ref.type === 'note') {
+    return { ...scenario, notes: scenario.notes.filter((_, i) => i !== ref.index) }
+  }
   if (ref.type === 'remove') {
     return { ...scenario, removeSoldier: scenario.removeSoldier.filter((_, i) => i !== ref.index) }
   }
@@ -75,6 +89,9 @@ export function addAction(scenario: Scenario, action: NewAction): Scenario {
     const numbers = scenario.fish.map((f) => Number(/^F(\d+)$/.exec(f.id)?.[1] ?? 0))
     const id = `F${Math.max(0, ...numbers) + 1}`
     return { ...scenario, fish: [...scenario.fish, { id, enterTick: action.tick }] }
+  }
+  if (action.type === 'note') {
+    return { ...scenario, notes: [...scenario.notes, { tick: action.tick, text: action.text }] }
   }
   const key = listOf(action.type)
   return { ...scenario, [key]: [...scenario[key], { tick: action.tick, cell: action.cell }] }

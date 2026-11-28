@@ -60,6 +60,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
     ...scenario.fish.map((f) => f.enterTick),
     ...scenario.placeSoldier.map((a) => a.tick),
     ...scenario.removeSoldier.map((a) => a.tick),
+    ...scenario.notes.map((n) => n.tick),
   ]
   const end = (inputTicks.length ? Math.max(...inputTicks) : 0) + horizon
 
@@ -154,6 +155,9 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
       if (ok) marks[cell] = null
       events.push({ kind: ok ? 'remove' : 'removeInvalid', cell, index })
     })
+    scenario.notes.forEach(({ tick, text }, index) => {
+      if (tick === t) events.push({ kind: 'note', text, index })
+    })
   }
 
   const snapshot = (t: number): EnemyState[] =>
@@ -169,6 +173,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
   const playerTicks = new Set([
     ...scenario.placeSoldier.map((a) => a.tick),
     ...scenario.removeSoldier.map((a) => a.tick),
+    ...scenario.notes.map((n) => n.tick),
   ])
 
   for (;;) {

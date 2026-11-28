@@ -9,6 +9,12 @@ export interface SoldierAction {
   cell: PlayerCell
 }
 
+/** A note shown in the event log at a tick; it does not affect the simulation. */
+export interface Note {
+  tick: number
+  text: string
+}
+
 /** Everything a simulation needs: when each fish arrives and what the player does. */
 export interface Scenario {
   version: 1
@@ -16,6 +22,7 @@ export interface Scenario {
   fish: { id: string; enterTick: number }[]
   placeSoldier: SoldierAction[]
   removeSoldier: SoldierAction[]
+  notes: Note[]
 }
 
 /** The outcome of reading a scenario file; `error` names the offending field. */
@@ -50,7 +57,17 @@ function actionsAt(root: Record<string, unknown>, key: string): SoldierAction[] 
   })
 }
 
-/** Reads a scenario file's text, checking every field. */
+function notesAt(root: Record<string, unknown>): Note[] {
+  if (root.notes === undefined) return []
+  return listAt(root, 'notes').map((n, i) => {
+    const path = `notes[${i}]`
+    if (!isRecord(n)) throw new FieldError(`${path} 必須是物件`)
+    if (typeof n.text !== 'string') throw new FieldError(`${path}.text 必須是字串`)
+    return { tick: tickAt(n.tick, `${path}.tick`), text: n.text }
+  })
+}
+
+/** Reads a scenario file's text, checking every field; `notes` may be left out. */
 export function parseScenario(text: string): ParseResult {
   let root: unknown
   try {
@@ -77,6 +94,7 @@ export function parseScenario(text: string): ParseResult {
         fish,
         placeSoldier: actionsAt(root, 'placeSoldier'),
         removeSoldier: actionsAt(root, 'removeSoldier'),
+        notes: notesAt(root),
       },
     }
   } catch (e) {

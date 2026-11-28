@@ -59,6 +59,7 @@ function actionOf(e: TraceEvent): ActionRef | null {
   if (e.kind === 'enter') return { type: 'enter', fish: e.fish }
   if (e.kind === 'place' || e.kind === 'placeInvalid') return { type: 'place', index: e.index }
   if (e.kind === 'remove' || e.kind === 'removeInvalid') return { type: 'remove', index: e.index }
+  if (e.kind === 'note') return { type: 'note', index: e.index }
   return null
 }
 
@@ -70,10 +71,12 @@ function toggle(key: string) {
 const editing = ref<string | null>(null)
 const editTick = ref(0)
 const editCell = ref<PlayerCell>('B')
+const editText = ref('')
 
 function startEdit(r: LogRow) {
   editing.value = r.key
   editTick.value = r.tick
+  if (r.event.kind === 'note') editText.value = r.event.text
   if ('cell' in r.event && CELLS.includes(r.event.cell as PlayerCell))
     editCell.value = r.event.cell as PlayerCell
 }
@@ -81,24 +84,33 @@ function startEdit(r: LogRow) {
 function saveEdit(r: LogRow) {
   const action = actionOf(r.event)!
   const tick = Math.max(0, Math.floor(Number(editTick.value)))
-  emit('update-action', action, action.type === 'enter' ? { tick } : { tick, cell: editCell.value })
+  const change =
+    action.type === 'enter'
+      ? { tick }
+      : action.type === 'note'
+        ? { tick, text: editText.value }
+        : { tick, cell: editCell.value }
+  emit('update-action', action, change)
   editing.value = null
 }
 
 const addType = ref<NewAction['type']>('place')
 const addTick = ref<string>('')
 const addCell = ref<PlayerCell>('B')
+const addText = ref('')
 
 function submitAdd() {
   const raw = String(addTick.value).trim()
   const tick = raw === '' ? props.tick : Math.max(0, Math.floor(Number(raw)))
-  emit(
-    'add-action',
+  const action: NewAction =
     addType.value === 'enter'
       ? { type: 'enter', tick }
-      : { type: addType.value, tick, cell: addCell.value },
-  )
+      : addType.value === 'note'
+        ? { type: 'note', tick, text: addText.value }
+        : { type: addType.value, tick, cell: addCell.value }
+  emit('add-action', action)
   addTick.value = ''
+  addText.value = ''
 }
 
 watch(
@@ -138,6 +150,7 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
         <option value="enter">進場</option>
         <option value="place">放兵</option>
         <option value="remove">抽兵</option>
+        <option value="note">註解</option>
       </select>
       <input
         v-model="addTick"
@@ -147,8 +160,15 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
         :placeholder="`t=${tick}`"
         :class="[inputClass, 'w-20']"
       />
+      <input
+        v-if="addType === 'note'"
+        v-model="addText"
+        data-testid="add-text"
+        placeholder="註解內容"
+        :class="[inputClass, 'min-w-0 flex-1']"
+      />
       <select
-        v-if="addType !== 'enter'"
+        v-else-if="addType !== 'enter'"
         v-model="addCell"
         data-testid="add-cell"
         :class="inputClass"
@@ -178,8 +198,14 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
             min="0"
             :class="[inputClass, 'w-20']"
           />
+          <input
+            v-if="actionOf(item.row.event)?.type === 'note'"
+            v-model="editText"
+            data-testid="edit-text"
+            :class="[inputClass, 'min-w-0 flex-1']"
+          />
           <select
-            v-if="actionOf(item.row.event)?.type !== 'enter'"
+            v-else-if="actionOf(item.row.event)?.type !== 'enter'"
             v-model="editCell"
             data-testid="edit-cell"
             :class="inputClass"

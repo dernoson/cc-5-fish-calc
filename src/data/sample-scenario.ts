@@ -14,4 +14,5 @@ export const sampleScenario: Scenario = {
     { tick: 480, cell: 'B' },
   ],
   removeSoldier: [{ tick: 135, cell: 'B' }],
+  notes: [],
 }

@@ -56,6 +56,8 @@ export type TraceEvent =
       cell: WaterCellId
       index: number
     }
+  /** A note from the input; `index` is its position in the input's notes. */
+  | { kind: 'note'; text: string; index: number }
 
 /** Full snapshot at one tick; frames are only recorded for ticks with events. */
 export interface Frame {

@@ -7,6 +7,7 @@ const valid = {
   fish: [{ id: 'F1', enterTick: 0 }],
   placeSoldier: [{ tick: 3, cell: 'B' }],
   removeSoldier: [],
+  notes: [{ tick: 4, text: 'hi' }],
 }
 
 const errorOf = (value: unknown) => {
@@ -50,6 +51,17 @@ describe('parseScenario', () => {
     expect(errorOf({ ...valid, removeSoldier: [{ tick: 1, cell: 'D' }] })).toContain(
       'removeSoldier[0].cell',
     )
+  })
+
+  it('If notes is missing, then parseScenario shall read it as an empty list.', () => {
+    const rest: Record<string, unknown> = { ...valid }
+    delete rest.notes
+    const r = parseScenario(JSON.stringify(rest))
+    expect(r.ok && r.scenario.notes).toEqual([])
+  })
+
+  it('If a note has no text, then parseScenario shall report its path.', () => {
+    expect(errorOf({ ...valid, notes: [{ tick: 1 }] })).toContain('notes[0].text')
   })
 
   it('If a required list is missing, then parseScenario shall report it.', () => {

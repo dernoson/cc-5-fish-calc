@@ -98,7 +98,10 @@ describe('EventLog', () => {
         { kind: 'enterStart', fish: 'F1', cell: 'C' },
       ]),
       frame(8, [{ kind: 'enterDone', fish: 'F1', cell: 'C' }]),
-      frame(20, [{ kind: 'place', cell: 'B', index: 0 }]),
+      frame(20, [
+        { kind: 'place', cell: 'B', index: 0 },
+        { kind: 'note', text: '看這裡', index: 0 },
+      ]),
     ]
     const props = { frames: editable, index: 2, tick: 25 }
 
@@ -109,6 +112,7 @@ describe('EventLog', () => {
       expect(withDelete.map((r) => r.text())).toEqual([
         expect.stringContaining('F1 進場'),
         expect.stringContaining('玩家放兵 (B)'),
+        expect.stringContaining('註解：看這裡'),
       ])
     })
 
@@ -140,6 +144,29 @@ describe('EventLog', () => {
       await w.get('[data-testid="edit-tick"]').setValue('4')
       await w.get('[data-testid="edit-save"]').trigger('click')
       expect(w.emitted('update-action')).toEqual([[{ type: 'enter', fish: 'F1' }, { tick: 4 }]])
+    })
+
+    it('When a note row is edited, EventLog shall offer its tick and text and no cell.', async () => {
+      const w = mount(EventLog, { props })
+      await w.findAll('[data-testid="edit"]')[2]!.trigger('click')
+      expect(w.find('[data-testid="edit-cell"]').exists()).toBe(false)
+      await w.get('[data-testid="edit-text"]').setValue('改過')
+      await w.get('[data-testid="edit-save"]').trigger('click')
+      expect(w.emitted('update-action')).toEqual([
+        [
+          { type: 'note', index: 0 },
+          { tick: 20, text: '改過' },
+        ],
+      ])
+    })
+
+    it('When the add bar adds a note, EventLog shall ask for its text instead of a cell.', async () => {
+      const w = mount(EventLog, { props })
+      await w.get('[data-testid="add-type"]').setValue('note')
+      expect(w.find('[data-testid="add-cell"]').exists()).toBe(false)
+      await w.get('[data-testid="add-text"]').setValue('新的註解')
+      await w.get('[data-testid="add-submit"]').trigger('click')
+      expect(w.emitted('add-action')).toEqual([[{ type: 'note', tick: 25, text: '新的註解' }]])
     })
 
     it('When the add bar is submitted, EventLog shall emit add-action at the current tick by default.', async () => {

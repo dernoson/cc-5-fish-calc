@@ -24,6 +24,8 @@ export function formatEvent(event: TraceEvent): string | null {
       return `玩家抽兵 (${event.cell})（無效）`
     case 'enter':
       return `${event.fish} 進場`
+    case 'note':
+      return `註解：${event.text}`
     case 'arrived':
       return `${event.fish} (Y) 抵達目的地`
     default:

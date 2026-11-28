@@ -11,6 +11,7 @@ describe('formatEvent', () => {
     [{ kind: 'exit', fish: 'F1', from: 'C', to: 'D' }, 'F1 (C -> D) 出水完成'],
     [{ kind: 'place', cell: 'B', index: 0 }, '玩家放兵 (B)'],
     [{ kind: 'enter', fish: 'F1' }, 'F1 進場'],
+    [{ kind: 'note', text: '看這裡', index: 0 }, '註解：看這裡'],
     [{ kind: 'placeInvalid', cell: 'B', index: 0 }, '玩家放兵 (B)（無效）'],
     [{ kind: 'removeInvalid', cell: 'B', index: 0 }, '玩家抽兵 (B)（無效）'],
     [{ kind: 'arrived', fish: 'F4' }, 'F4 (Y) 抵達目的地'],

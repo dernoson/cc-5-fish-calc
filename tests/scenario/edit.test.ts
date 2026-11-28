@@ -19,6 +19,7 @@ const base: Scenario = {
     { tick: 40, cell: 'B' },
     { tick: 15, cell: 'C' },
   ],
+  notes: [{ tick: 5, text: 'start' }],
 }
 
 describe('updateAction', () => {
@@ -30,6 +31,11 @@ describe('updateAction', () => {
   it("updateAction shall change a soldier action's tick and cell.", () => {
     const s = updateAction(base, { type: 'remove', index: 2 }, { tick: 16, cell: 'A' })
     expect(s.removeSoldier[2]).toEqual({ tick: 16, cell: 'A' })
+  })
+
+  it("updateAction shall change a note's tick and text.", () => {
+    const s = updateAction(base, { type: 'note', index: 0 }, { tick: 6, text: 'later' })
+    expect(s.notes).toEqual([{ tick: 6, text: 'later' }])
   })
 
   it('updateAction shall leave the given scenario unchanged.', () => {
@@ -87,6 +93,12 @@ describe('deleteAction', () => {
     ])
   })
 
+  it('When a note is deleted, deleteAction shall delete it alone.', () => {
+    const s = deleteAction(base, { type: 'note', index: 0 })
+    expect(s.notes).toEqual([])
+    expect(s.placeSoldier).toEqual(base.placeSoldier)
+  })
+
   it('When a fish is deleted, deleteAction shall remove that fish only.', () => {
     const s = deleteAction(base, { type: 'enter', fish: 'F1' })
     expect(s.fish).toEqual([{ id: 'F2', enterTick: 50 }])
@@ -104,6 +116,11 @@ describe('addAction', () => {
   it('When a fish is added, addAction shall number it one past the highest existing number.', () => {
     const s = addAction(base, { type: 'enter', tick: 90 })
     expect(s.fish[s.fish.length - 1]).toEqual({ id: 'F3', enterTick: 90 })
+  })
+
+  it('addAction shall append a note with its tick and text.', () => {
+    const s = addAction(base, { type: 'note', tick: 9, text: 'look' })
+    expect(s.notes[s.notes.length - 1]).toEqual({ tick: 9, text: 'look' })
   })
 
   it('addAction shall append a soldier action to its list.', () => {
