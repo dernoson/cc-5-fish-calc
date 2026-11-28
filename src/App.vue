@@ -1,18 +1,22 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-
-const count = ref(0)
+import TraceViewer from './components/TraceViewer.vue'
+import { sampleTrace } from './data/sample-trace'
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl px-4 py-8">
-    <h1 class="text-3xl font-bold">Algorithm Demo</h1>
-    <p class="mt-2 text-gray-600">Vue + Vite 單檔 HTML 建置環境已就緒。</p>
-    <button
-      class="mt-4 rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-      @click="count++"
-    >
-      count: {{ count }}
-    </button>
+  <main class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 text-slate-800">
+    <header class="flex flex-col gap-2">
+      <h1 class="text-2xl font-bold">Race Condition 重播</h1>
+      <p class="text-slate-600">{{ sampleTrace.description }}</p>
+    </header>
+
+    <aside class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+      <p class="font-medium">範例尚未涵蓋的部分</p>
+      <ul class="mt-1 list-disc pl-5">
+        <li v-for="a in sampleTrace.assumptions" :key="a">{{ a }}</li>
+      </ul>
+    </aside>
+
+    <TraceViewer :trace="sampleTrace" />
   </main>
 </template>
