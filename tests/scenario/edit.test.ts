@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { addAction, deleteAction, updateAction } from '../../src/scenario/edit'
+import {
+  addAction,
+  addForbid,
+  deleteAction,
+  deleteForbid,
+  updateAction,
+} from '../../src/scenario/edit'
 import { handScenario } from '../fixtures/hand-scenario'
 import type { Scenario } from '../../src/scenario/scenario'
 
@@ -128,5 +134,22 @@ describe('addAction', () => {
   it('addAction shall append a soldier action to its list.', () => {
     const s = addAction(base, { type: 'place', tick: 5, cell: 'C' })
     expect(s.placeSoldier[s.placeSoldier.length - 1]).toEqual({ tick: 5, cell: 'C' })
+  })
+})
+
+describe('forbidden intervals', () => {
+  it('addForbid shall append an interval to the list of its kind.', () => {
+    const s = addForbid(base, 'remove', { from: 7, to: 9 })
+    expect(s.forbidRemove).toEqual([{ from: 7, to: 9 }])
+    expect(s.forbidPlace).toEqual([])
+  })
+
+  it('deleteForbid shall remove the interval at the given position of its kind.', () => {
+    const s = deleteForbid(
+      addForbid(addForbid(base, 'place', { from: 1, to: 2 }), 'place', { from: 5, to: 6 }),
+      'place',
+      0,
+    )
+    expect(s.forbidPlace).toEqual([{ from: 5, to: 6 }])
   })
 })

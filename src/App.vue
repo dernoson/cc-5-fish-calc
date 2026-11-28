@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import ConstraintPanel from './components/ConstraintPanel.vue'
 import PlannerControl from './components/PlannerControl.vue'
 import ScenarioIO from './components/ScenarioIO.vue'
 import TraceViewer from './components/TraceViewer.vue'
@@ -35,5 +36,6 @@ function load(next: Scenario) {
       @delete-action="(r) => (scenario = deleteAction(scenario, r))"
       @add-action="(a) => (scenario = addAction(scenario, a))"
     />
+    <ConstraintPanel :scenario="scenario" @update:scenario="(s) => (scenario = s)" />
   </main>
 </template>
