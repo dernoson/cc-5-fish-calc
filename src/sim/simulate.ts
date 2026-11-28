@@ -17,8 +17,8 @@ export const DEFAULT_HORIZON = 600
 
 const ENTER_TICKS = 8
 const ATTEMPT_TICKS = 120
-/** Ticks to walk one cell's length, straight or turning alike. */
-const WALK_TICKS = 18
+/** Ticks to walk one cell's length: 0.6 cells a second at 30 ticks a second. */
+const WALK_TICKS = 50
 
 /** A straight walk in cell units (A's top-left corner at the origin) and the cell edges it crosses. */
 interface WalkPath {
