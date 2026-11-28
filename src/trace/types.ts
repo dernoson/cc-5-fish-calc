@@ -46,7 +46,7 @@ export interface TraceEvent {
   actor: string
   text: string
   cell?: CellId
-  /** True for the moment the race condition takes effect. */
+  /** True for a key moment: the race taking effect, a stuck fish changing, an exit from the water, a failure. */
   highlight?: boolean
 }
 

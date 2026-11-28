@@ -3,7 +3,7 @@
 - **prev:** `0001_20261128_race-condition-visualizer.md`
 - **author:** dernoson
 - **skill:** plan-history v5
-- **status:** in-progress
+- **status:** done
 - **issue:** https://github.com/dernoson/cc-5-fish-calc/issues/2
 
 ## 主題簡述
@@ -158,6 +158,22 @@ C 前」。`pnpm test` 7 個測試檔、39 個測試全部通過；`pnpm lint`�
 無問題；`pnpm build` 產出單一 `dist/index.html`，89.54 kB。以 `file://` 開啟後，畫面只有四格，
 A 上方與 C 右側各有標示。
 
+### O10 · 2026-11-28 19:37:20+08:00 — 範例 trace 依完整規則重寫
+
+手推的時間軸保存在 `docs/plan-history-observation/0002-fish-movement.md` 的「範例 trace 的推演」。
+`src/data/sample-trace.ts` 改為四條魚、27 幀（t=0 至 t=584），依序演出 race（t=128–129）、卡死轉移
+（t=368、398）、後退被兵擋住而出水再入水（t=488–514）、行走的魚踩著 B 的兵與 A 的魚走上 Y
+（F4，t=520–574），以及出水的魚接著走上 Y（F3，t=548–584）。新增 `tests/data/sample-trace.test.ts`
+檢查五項不變量，包含 tick 遞增、X 與 Y 全程有兵、結尾 F3 與 F4 已抵達 Y。`pnpm test` 8 個測試檔、
+44 個測試全部通過；`pnpm lint`、`pnpm type-check` 無問題；`pnpm build` 產出單一 `dist/index.html`，
+92.13 kB。以 `file://` 拖到最後一幀，A 上方列出已抵達的 F3、F4，B 格紅框顯示 F2 等待重試。
+
+推演用了三項規則沒有明說的時間假設，列在頁面頂端：行走的魚在下一格邊緣判定、出水後 18 tick
+抵達 A 邊緣、再次入水後週期重新起算。
+
+推論：A 上的字會讓行走的魚通過，不論那個字是兵還是魚。所以 F1 出水後再入水留下的魚，反而成了
+F3、F4 走上 Y 的跳板。
+
 ## 待辦
 
 ### 1 寫出本 plan 的待辦
@@ -220,12 +236,16 @@ A 上方與 C 右側各有標示。
 
 ### 5 範例 trace 依新規則改寫
 
-- **state:** 待實作
+- **state:** 完成
 - **needs:** 0002#2、0002#3、0002#4
-- **basis:** → O4、O5
+- **basis:** → O8、O10
 
 依新規則手寫一段多條魚的過程。至少涵蓋 race、後退、出水，以及一條魚走過有字的 A 抵達目的地。
 未決之處以註明的假設填入，並在頁面上標示。
+
+**沿革**
+
+- H1 · 2026-11-28 落地 —— 四條魚 27 幀，含 race、卡死轉移、出水再入水、兩次失敗 → O10
 
 ### 6 地圖畫面只顯示 A、B、C、D
 
