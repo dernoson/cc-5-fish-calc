@@ -22,12 +22,27 @@ afterEach(() => {
 })
 
 describe('keyboard shortcuts', () => {
-  it('When the right arrow or W is pressed, the page shall move forward one tick.', async () => {
+  it('When the right arrow or D is pressed, the page shall move forward one tick.', async () => {
     app()
     await key('ArrowRight')
     expect(tick()).toBe('109:16')
-    await key('w')
+    await key('d')
     expect(tick()).toBe('109:17')
+  })
+
+  it('When W is pressed, the page shall not move the replay.', async () => {
+    app()
+    await key('w')
+    expect(tick()).toBe('109:15')
+  })
+
+  it('When R is pressed, the page shall stop playing and go back to the first tick.', async () => {
+    app()
+    await key('ArrowRight')
+    await key(' ')
+    await key('r')
+    expect(tick()).toBe('109:15')
+    expect(w!.get('[data-testid="play"]').attributes('aria-label')).toBe('播放')
   })
 
   it('When the left arrow or A is pressed, the page shall move back one tick.', async () => {
@@ -53,7 +68,7 @@ describe('keyboard shortcuts', () => {
     const input = w!.get('[data-testid="add-tick"]').element as HTMLInputElement
     input.focus()
     await key('ArrowRight', {}, input)
-    await key('w', {}, input)
+    await key('d', {}, input)
     expect(tick()).toBe('109:15')
   })
 

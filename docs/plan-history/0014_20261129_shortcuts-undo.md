@@ -56,6 +56,20 @@ issue https://github.com/dernoson/cc-5-fish-calc/issues/14 配發本 plan 的號
 `pointer`，停用的「刪除規劃結果」「上一 tick」「新增限制」為 `not-allowed`；按 →、W、A 後時間為 109:16；空白鍵
 切換播放與暫停；刪除一條限制後 Ctrl+Z 恢復、Ctrl+Y 再刪除。
 
+### O4 · 2026-11-29 01:17:02+08:00 — 下一 tick 改為 D，加上 R 重設
+
+- **更正:** O2
+
+使用者的原文保存在觀察檔的「第一輪回饋」。下一 tick 的快捷鍵應為 D 而不是 W（O2 推論一記下的原文是誤植）；
+重設鈕的快捷鍵為 R；使用教學要一併更新。
+
+### O5 · 2026-11-29 01:18:33+08:00 — D 與 R 落地
+
+`TraceViewer` 的下一 tick 改為 → 或 D（W 不再作用），新增 R 呼叫 `PlaybackControls` 公開的 `reset`；使用教學第 1 步
+改為「→ 或 D 前進 1 tick，← 或 A 後退 1 tick，R 回到開頭」。`pnpm test` 27 個測試檔、218 個測試全部通過；
+`pnpm lint`、`pnpm type-check` 無問題；`pnpm build` 產出單一 `dist/index.html`，134.25 kB。以 `file://` 開啟按 D、D、W
+後為 109:17，再按 R 回到 109:15；教學第 1 步顯示新的快捷鍵說明。
+
 ## 待辦
 
 ### 1 寫出本 plan 的待辦
@@ -71,7 +85,7 @@ issue https://github.com/dernoson/cc-5-fish-calc/issues/14 配發本 plan 的號
 ### 2 復原與取消復原
 
 - **state:** 完成
-- **basis:** → O2、O3
+- **basis:** → O3、O4
 
 `History`；事件列表與限制的編輯可復原，自動規劃、刪除規劃結果、匯入清空歷史；Ctrl+Z、Ctrl+Y（含 Cmd）。
 
@@ -82,21 +96,33 @@ issue https://github.com/dernoson/cc-5-fish-calc/issues/14 配發本 plan 的號
 ### 3 播放與逐 tick 快捷鍵
 
 - **state:** 完成
-- **basis:** → O2、O3
+- **basis:** → O3、O4
 
-空白鍵播放／暫停，右方向鍵或 W 下一 tick，左方向鍵或 A 上一 tick；焦點在輸入框、下拉選單或教學開啟時不作用。
+空白鍵播放／暫停，右方向鍵或 D 下一 tick，左方向鍵或 A 上一 tick，R 重設；焦點在輸入框、下拉選單或教學開啟時不作用。
 
 **沿革**
 
 - H1 · 2026-11-29 落地 —— 空白鍵、→／W、←／A，輸入框與教學開啟時不作用 → O3
+- H2 · 2026-11-29 修正 —— 下一 tick 由 W 改為 D（使用者更正）→ O4
 
 ### 4 按鈕游標
 
 - **state:** 完成
-- **basis:** → O2、O3
+- **basis:** → O3、O4
 
 未停用的按鈕、下拉選單、滑桿顯示手指游標，停用的顯示禁止游標。
 
 **沿革**
 
 - H1 · 2026-11-29 落地 —— 全域游標樣式 → O3
+
+### 5 D 下一 tick、R 重設
+
+- **state:** 完成
+- **basis:** → O4、O5
+
+下一 tick 的快捷鍵由 W 改為 D；R 重設（停止播放並回到第一個 tick）；使用教學第 1 步的快捷鍵說明同步更新。
+
+**沿革**
+
+- H1 · 2026-11-29 落地 —— W 改 D、加上 R、教學更新 → O5

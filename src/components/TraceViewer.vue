@@ -13,7 +13,7 @@ import PlaybackControls from './PlaybackControls.vue'
 const props = withDefaults(
   defineProps<{
     trace: Trace
-    /** Whether space and the arrow, W and A keys drive the replay. */
+    /** Whether space, R and the arrow, D and A keys drive the replay. */
     keyboard?: boolean
   }>(),
   { keyboard: true },
@@ -33,7 +33,7 @@ const tick = ref(minTick.value)
 
 const controls = ref<InstanceType<typeof PlaybackControls>>()
 
-/** Space plays or pauses; the right arrow or W steps forward, the left arrow or A back. */
+/** Space plays or pauses, R resets; the right arrow or D steps forward, the left arrow or A back. */
 function onKey(e: KeyboardEvent) {
   if (!props.keyboard || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return
   const k = e.key.toLowerCase()
@@ -42,7 +42,10 @@ function onKey(e: KeyboardEvent) {
     // A focused button would also take the space as a click.
     if (e.target instanceof HTMLButtonElement) e.target.blur()
     controls.value?.togglePlay()
-  } else if (k === 'arrowright' || k === 'w') {
+  } else if (k === 'r') {
+    e.preventDefault()
+    controls.value?.reset()
+  } else if (k === 'arrowright' || k === 'd') {
     e.preventDefault()
     tick.value = Math.min(tick.value + 1, maxTick.value)
   } else if (k === 'arrowleft' || k === 'a') {
