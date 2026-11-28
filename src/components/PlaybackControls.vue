@@ -1,36 +1,35 @@
 <script setup lang="ts">
-/** Step, scrub and auto-play through frame indices; each frame is one event tick. */
+/** Step, scrub and auto-play through ticks, one tick at a time. */
 import { onBeforeUnmount, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
-    /** Current frame index, 0-based. */
-    index: number
-    /** Number of frames. */
-    count: number
-    /** Milliseconds between frames while playing. */
+    tick: number
+    minTick: number
+    maxTick: number
+    /** Milliseconds between ticks while playing; the default is the game's 30 ticks per second. */
     intervalMs?: number
   }>(),
-  { intervalMs: 800 },
+  { intervalMs: 1000 / 30 },
 )
 
-const emit = defineEmits<{ 'update:index': [index: number] }>()
+const emit = defineEmits<{ 'update:tick': [tick: number] }>()
 
 const playing = ref(false)
 let timer: ReturnType<typeof setInterval> | undefined
-let cursor = props.index
+let cursor = props.tick
 
 watch(
-  () => props.index,
-  (i) => {
-    cursor = i
+  () => props.tick,
+  (t) => {
+    cursor = t
   },
 )
 
-function go(i: number) {
-  if (i < 0 || i >= props.count) return
-  cursor = i
-  emit('update:index', i)
+function go(t: number) {
+  if (t < props.minTick || t > props.maxTick) return
+  cursor = t
+  emit('update:tick', t)
 }
 
 function stop() {
@@ -43,14 +42,14 @@ function togglePlay() {
   if (playing.value) return stop()
   playing.value = true
   timer = setInterval(() => {
-    if (cursor >= props.count - 1) return stop()
+    if (cursor >= props.maxTick) return stop()
     go(cursor + 1)
   }, props.intervalMs)
 }
 
 function reset() {
   stop()
-  go(0)
+  go(props.minTick)
 }
 
 onBeforeUnmount(stop)
@@ -71,11 +70,11 @@ onBeforeUnmount(stop)
     </button>
     <button
       data-testid="prev"
-      aria-label="上一事件"
-      title="上一事件"
+      aria-label="上一 tick"
+      title="上一 tick"
       class="flex items-center rounded border border-slate-300 px-2.5 py-1.5 text-slate-700 disabled:opacity-40"
-      :disabled="index <= 0"
-      @click="go(index - 1)"
+      :disabled="tick <= minTick"
+      @click="go(tick - 1)"
     >
       <svg viewBox="0 0 16 16" class="size-4" fill="currentColor" aria-hidden="true">
         <path d="M3 3h2v10H3zM13 3v10L6 8z" />
@@ -97,11 +96,11 @@ onBeforeUnmount(stop)
     </button>
     <button
       data-testid="next"
-      aria-label="下一事件"
-      title="下一事件"
+      aria-label="下一 tick"
+      title="下一 tick"
       class="flex items-center rounded border border-slate-300 px-2.5 py-1.5 text-slate-700 disabled:opacity-40"
-      :disabled="index >= count - 1"
-      @click="go(index + 1)"
+      :disabled="tick >= maxTick"
+      @click="go(tick + 1)"
     >
       <svg viewBox="0 0 16 16" class="size-4" fill="currentColor" aria-hidden="true">
         <path d="M11 3h2v10h-2zM3 3v10l7-5z" />
@@ -110,11 +109,11 @@ onBeforeUnmount(stop)
     <input
       type="range"
       class="flex-1"
-      :min="0"
-      :max="count - 1"
-      :value="index"
+      :min="minTick"
+      :max="maxTick"
+      :value="tick"
       @input="go(Number(($event.target as HTMLInputElement).value))"
     />
-    <span class="w-16 text-right text-xs text-slate-500">{{ index + 1 }} / {{ count }}</span>
+    <span class="w-24 text-right font-mono text-xs text-slate-500">{{ tick }} / {{ maxTick }}</span>
   </div>
 </template>

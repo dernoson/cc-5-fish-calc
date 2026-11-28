@@ -36,6 +36,8 @@ interface Fish {
   retryAt?: number
   /** Tick of the next swim attempt while in the water; kept through a swim. */
   nextAttempt: number
+  /** Tick the fish started entering the water, while `entering`. */
+  enteringSince: number
   due: number | null
   action: Action | null
 }
@@ -57,6 +59,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
     phase: 'pending',
     cell: null,
     nextAttempt: 0,
+    enteringSince: 0,
     due: f.enterTick,
     action: { kind: 'edge', cell: 'C', from: 'entry' },
   }))
@@ -101,6 +104,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
       marks[cell] = 'occupy'
       f.phase = 'entering'
       f.cell = cell
+      f.enteringSince = t
       schedule(f, t + ENTER_TICKS, { kind: 'entered' })
       log(f.id, `${where}；${cell} 無字，放上占並開始入水（${ENTER_TICKS} tick）`, cell)
       return
@@ -207,11 +211,11 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
     }
   }
 
-  const snapshot = (): EnemyState[] =>
+  const snapshot = (t: number): EnemyState[] =>
     fish.map((f) => {
       const e: EnemyState = { id: f.id, phase: f.phase, cell: f.cell }
       if (f.phase === 'swimming' && f.target) e.target = f.target
-      if (f.phase === 'entering') e.progress = { done: 0, total: ENTER_TICKS }
+      if (f.phase === 'entering') e.progress = { done: t - f.enteringSince, total: ENTER_TICKS }
       if (f.phase === 'waiting' && f.retryAt !== undefined) e.retryAt = f.retryAt
       return e
     })
@@ -245,7 +249,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
         X: { mark: marks.X },
         Y: { mark: marks.Y },
       },
-      enemies: snapshot(),
+      enemies: snapshot(t),
       events,
     })
   }

@@ -31,6 +31,21 @@ describe('simulate', () => {
     expect(frameAt(frames, 18).enemies[0]).toEqual({ id: 'F1', phase: 'inWater', cell: 'C' })
   })
 
+  it('While a fish is entering the water, simulate shall report the ticks it has spent entering so far.', () => {
+    const { frames } = simulate(
+      scenario({
+        fish: [
+          { id: 'F1', enterTick: 0 },
+          { id: 'F2', enterTick: 3 },
+        ],
+      }),
+    )
+    expect(frameAt(frames, 3).enemies[0]).toMatchObject({
+      phase: 'entering',
+      progress: { done: 3, total: 8 },
+    })
+  })
+
   it('While a 兵 lands on the swim target in the tick of the check, simulate shall leave that target without 魚.', () => {
     const { frames } = simulate(
       scenario({ fish: [{ id: 'F1', enterTick: 0 }], placeSoldier: [{ tick: 128, cell: 'B' }] }),

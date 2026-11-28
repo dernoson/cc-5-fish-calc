@@ -8,13 +8,32 @@ const trace: Trace = {
   title: 't',
   description: 'd',
   assumptions: [],
-  frames: [makeFrame({ tick: 0 }), makeFrame({ tick: 8 })],
+  frames: [
+    {
+      ...makeFrame({
+        tick: 0,
+        cells: { C: { mark: 'occupy' } },
+        enemies: [{ id: 'F1', phase: 'entering', cell: 'C', progress: { done: 0, total: 8 } }],
+      }),
+      events: [{ actor: 'F1', text: 'e0' }],
+    },
+    {
+      ...makeFrame({
+        tick: 8,
+        cells: { C: { mark: 'fish' } },
+        enemies: [{ id: 'F1', phase: 'inWater', cell: 'C' }],
+      }),
+      events: [{ actor: 'F1', text: 'e1' }],
+    },
+  ],
 }
+
+const tickText = (w: ReturnType<typeof mount>) => w.get('[data-testid="tick"]').text()
 
 describe('TraceViewer', () => {
   it("TraceViewer shall start at the first frame's tick.", () => {
     const w = mount(TraceViewer, { props: { trace } })
-    expect(w.get('[data-testid="tick"]').text()).toContain('0')
+    expect(tickText(w)).toContain('0')
   })
 
   it('TraceViewer shall place the event log in its own column beside the map and the fish list.', () => {
@@ -27,19 +46,30 @@ describe('TraceViewer', () => {
     expect(left.find('ol').exists()).toBe(false)
   })
 
-  it("When an event is clicked, TraceViewer shall show that event's frame.", async () => {
-    const withEvents: Trace = {
-      ...trace,
-      frames: trace.frames.map((f, i) => ({ ...f, events: [{ actor: 'note', text: `e${i}` }] })),
-    }
-    const w = mount(TraceViewer, { props: { trace: withEvents } })
+  it("When an event is clicked, TraceViewer shall move to that event's tick.", async () => {
+    const w = mount(TraceViewer, { props: { trace } })
     await w.findAll('[data-testid="event"]')[1]!.trigger('click')
-    expect(w.get('[data-testid="tick"]').text()).toContain('8')
+    expect(tickText(w)).toContain('8')
   })
 
-  it("When next is clicked, TraceViewer shall show the following frame's tick.", async () => {
+  it('When next is clicked, TraceViewer shall move forward by one tick.', async () => {
     const w = mount(TraceViewer, { props: { trace } })
     await w.get('[data-testid="next"]').trigger('click')
-    expect(w.get('[data-testid="tick"]').text()).toContain('8')
+    expect(tickText(w)).toContain('1')
+  })
+
+  it('While between two frames, TraceViewer shall show the state of the earlier frame.', async () => {
+    const w = mount(TraceViewer, { props: { trace } })
+    await w.get('input[type="range"]').setValue('5')
+    expect(w.get('[data-cell="C"] [data-testid="mark"]').text()).toBe('占')
+    expect(w.findAll('[data-testid="event"][data-current="true"]').map((e) => e.text())).toEqual([
+      expect.stringContaining('e0'),
+    ])
+  })
+
+  it('While a fish is entering the water, TraceViewer shall count its progress up with the tick.', async () => {
+    const w = mount(TraceViewer, { props: { trace } })
+    await w.get('input[type="range"]').setValue('3')
+    expect(w.get('[data-cell="C"] [data-testid="enemy"]').text()).toContain('3/8')
   })
 })
