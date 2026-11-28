@@ -230,3 +230,50 @@ describe('simulate walking', () => {
     expect(fishAt(548, 'F1').walk).toBeUndefined()
   })
 })
+
+describe('simulate fish acting in the same tick', () => {
+  const fishAt = (frames: Frame[], tick: number, id: string) =>
+    frameAt(frames, tick).enemies.find((e) => e.id === id)!
+
+  const contested = (order: 'entry' | 'reversed') => {
+    const fish = [
+      { id: 'F1', enterTick: 0 },
+      { id: 'F2', enterTick: 240 },
+    ]
+    return simulate(scenario({ fish: order === 'entry' ? fish : [...fish].reverse() })).frames
+  }
+
+  it('When two fish swim to the same empty cell in one tick, simulate shall give it to the fish that entered first.', () => {
+    const frames = contested('entry')
+    expect(fishAt(frames, 368, 'F1')).toMatchObject({ phase: 'swimming', target: 'B' })
+    expect(fishAt(frames, 368, 'F2')).toMatchObject({ phase: 'walking', cell: 'D' })
+    expect(frameAt(frames, 369).cells.B.mark).toBe('fish')
+  })
+
+  it('simulate shall order fish acting in one tick by when they entered, not by their order in the input.', () => {
+    const frames = contested('reversed')
+    expect(fishAt(frames, 368, 'F1')).toMatchObject({ phase: 'swimming', target: 'B' })
+    expect(fishAt(frames, 368, 'F2')).toMatchObject({ phase: 'walking', cell: 'D' })
+  })
+
+  it('When a walking fish reaches a cell another fish is swimming to in that tick, simulate shall walk it on instead of entering.', () => {
+    const frames = simulate(
+      scenario({
+        fish: [
+          { id: 'F2', enterTick: 92 },
+          { id: 'F1', enterTick: 0 },
+        ],
+      }),
+    ).frames
+    expect(fishAt(frames, 128, 'F1')).toMatchObject({ phase: 'swimming', target: 'B' })
+    expect(fishAt(frames, 128, 'F2')).toMatchObject({ phase: 'walking', cell: 'B' })
+    expect(frameAt(frames, 129).cells.B.mark).toBe('fish')
+  })
+
+  it('While a fish swims to a cell, simulate shall still let the player put a 兵 there.', () => {
+    const { frames } = simulate(
+      scenario({ fish: [{ id: 'F1', enterTick: 0 }], placeSoldier: [{ tick: 128, cell: 'B' }] }),
+    )
+    expect(frameAt(frames, 128).cells.B.mark).toBe('soldier')
+  })
+})
