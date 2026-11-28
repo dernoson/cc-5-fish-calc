@@ -6,7 +6,7 @@ import { sampleTrace } from './data/sample-trace'
 <template>
   <main class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 text-slate-800">
     <header class="flex flex-col gap-2">
-      <h1 class="text-2xl font-bold">Race Condition 重播</h1>
+      <h1 class="text-2xl font-bold">魚行 race condition 模擬</h1>
       <p class="text-slate-600">{{ sampleTrace.description }}</p>
     </header>
 

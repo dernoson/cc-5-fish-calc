@@ -27,6 +27,16 @@ describe('TraceViewer', () => {
     expect(left.find('ol').exists()).toBe(false)
   })
 
+  it("When an event is clicked, TraceViewer shall show that event's frame.", async () => {
+    const withEvents: Trace = {
+      ...trace,
+      frames: trace.frames.map((f, i) => ({ ...f, events: [{ actor: 'note', text: `e${i}` }] })),
+    }
+    const w = mount(TraceViewer, { props: { trace: withEvents } })
+    await w.findAll('[data-testid="event"]')[1]!.trigger('click')
+    expect(w.get('[data-testid="tick"]').text()).toContain('8')
+  })
+
   it("When next is clicked, TraceViewer shall show the following frame's tick.", async () => {
     const w = mount(TraceViewer, { props: { trace } })
     await w.get('[data-testid="next"]').trigger('click')

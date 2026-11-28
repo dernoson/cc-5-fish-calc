@@ -33,6 +33,22 @@ describe('PlaybackControls', () => {
     expect(w.get('[data-testid="play"]').attributes('aria-label')).toBe('暫停')
   })
 
+  it('When reset is clicked, PlaybackControls shall emit update:index with 0.', async () => {
+    const w = mount(PlaybackControls, { props: { index: 3, count: 5 } })
+    expect(w.get('[data-testid="reset"]').attributes('aria-label')).toBe('重設')
+    await w.get('[data-testid="reset"]').trigger('click')
+    expect(w.emitted('update:index')).toEqual([[0]])
+  })
+
+  it('When reset is clicked while playing, PlaybackControls shall stop playing.', async () => {
+    vi.useFakeTimers()
+    const w = mount(PlaybackControls, { props: { index: 1, count: 5, intervalMs: 100 } })
+    await w.get('[data-testid="play"]').trigger('click')
+    await w.get('[data-testid="reset"]').trigger('click')
+    vi.advanceTimersByTime(500)
+    expect(w.emitted('update:index')).toEqual([[0]])
+  })
+
   it('While at the first frame, PlaybackControls shall disable previous.', () => {
     const w = mount(PlaybackControls, { props: { index: 0, count: 5 } })
     expect(w.get('[data-testid="prev"]').attributes('disabled')).toBeDefined()

@@ -48,11 +48,27 @@ function togglePlay() {
   }, props.intervalMs)
 }
 
+function reset() {
+  stop()
+  go(0)
+}
+
 onBeforeUnmount(stop)
 </script>
 
 <template>
   <div class="flex items-center gap-2">
+    <button
+      data-testid="reset"
+      aria-label="重設"
+      title="重設"
+      class="flex items-center rounded border border-slate-300 px-2.5 py-1.5 text-slate-700"
+      @click="reset"
+    >
+      <svg viewBox="0 0 16 16" class="size-4" fill="currentColor" aria-hidden="true">
+        <path d="M8 3a5 5 0 1 1-4.9 6h1.6A3.5 3.5 0 1 0 8 4.5V7L4.5 3.75 8 .5z" />
+      </svg>
+    </button>
     <button
       data-testid="prev"
       aria-label="上一事件"

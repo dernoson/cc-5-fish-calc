@@ -27,8 +27,8 @@ const frame = computed(() => props.trace.frames[index.value] ?? props.trace.fram
         <EnemyTable :enemies="frame.enemies" />
       </div>
       <div data-testid="right-column" class="relative min-h-80 min-w-0">
-        <div class="absolute inset-0 overflow-y-auto rounded border border-slate-200 p-2">
-          <EventLog :frames="trace.frames" :index="index" />
+        <div class="absolute inset-0">
+          <EventLog :frames="trace.frames" :index="index" @select="index = $event" />
         </div>
       </div>
     </div>
