@@ -11,7 +11,7 @@ import { sampleTrace } from './data/sample-trace'
     </header>
 
     <aside class="rounded border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-      <p class="font-medium">範例尚未涵蓋的部分</p>
+      <p class="font-medium">範例使用的時間假設（尚待確認）</p>
       <ul class="mt-1 list-disc pl-5">
         <li v-for="a in sampleTrace.assumptions" :key="a">{{ a }}</li>
       </ul>

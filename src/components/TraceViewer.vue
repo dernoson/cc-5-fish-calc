@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A full replay of one trace: map, enemies, controls and event log. */
+/** A full replay of one trace: map, fish, controls and event log. */
 import { computed, ref } from 'vue'
 import type { Trace } from '../trace/types'
 import EnemyTable from './EnemyTable.vue'

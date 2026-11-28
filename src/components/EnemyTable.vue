@@ -1,13 +1,13 @@
 <script setup lang="ts">
-/** Every enemy's phase and position at one frame. */
+/** Every fish's phase and position at one frame. */
 import { PHASE_LABEL } from '../trace/labels'
 import type { EnemyState } from '../trace/types'
 
 defineProps<{ enemies: EnemyState[] }>()
 
 function detail(e: EnemyState): string {
-  if (e.phase === 'stealthing' && e.progress) return `${e.progress.done} / ${e.progress.total} tick`
-  if (e.phase === 'shuttling' && e.target) return `前往 ${e.target}`
+  if (e.phase === 'entering' && e.progress) return `${e.progress.done} / ${e.progress.total} tick`
+  if (e.phase === 'swimming' && e.target) return `游向 ${e.target}`
   if (e.phase === 'waiting' && e.retryAt !== undefined) return `tick ${e.retryAt} 重試`
   return ''
 }
@@ -17,7 +17,7 @@ function detail(e: EnemyState): string {
   <table class="w-full text-left text-sm">
     <thead class="text-xs text-slate-500">
       <tr>
-        <th class="py-1 pr-3 font-medium">敵人</th>
+        <th class="py-1 pr-3 font-medium">魚</th>
         <th class="py-1 pr-3 font-medium">狀態</th>
         <th class="py-1 pr-3 font-medium">位置</th>
         <th class="py-1 font-medium">備註</th>

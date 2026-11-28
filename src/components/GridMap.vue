@@ -1,41 +1,50 @@
 <script setup lang="ts">
-/** The 2×2 map at one frame: marks, enemies per cell, missing 魚 marks, and the blocked exit. */
+/** The map at one frame: cells A–D with marks, fish and missing 魚 marks; Y and the entry as notes. */
 import { computed } from 'vue'
 import { enemiesIn, markDeficit } from '../trace/derive'
-import { MARK_LABEL, PHASE_LABEL } from '../trace/labels'
+import { KIND_LABEL, MARK_LABEL, PHASE_LABEL } from '../trace/labels'
+import { CELL_INFO, goalDistance, isWater } from '../trace/map'
 import type { CellId, EnemyState, Frame, MarkKind } from '../trace/types'
 
 const props = defineProps<{ frame: Frame }>()
 
 const MARK_CLASS: Record<MarkKind | 'none', string> = {
   fish: 'bg-rose-100 text-rose-800 ring-rose-300',
-  soldier: 'bg-sky-100 text-sky-800 ring-sky-300',
+  soldier: 'bg-indigo-100 text-indigo-800 ring-indigo-300',
   occupy: 'bg-amber-100 text-amber-800 ring-amber-300',
-  none: 'bg-slate-100 text-slate-500 ring-slate-200',
+  none: 'bg-white/70 text-slate-500 ring-slate-200',
 }
 
+const ROW_START = ['row-start-1', 'row-start-2', 'row-start-3']
+const COL_START = ['', 'col-start-1', 'col-start-2', 'col-start-3']
+
+/** The cells drawn as boxes; Y and X are drawn as notes in their grid slots instead. */
+const DRAWN: readonly CellId[] = ['A', 'B', 'D', 'C']
+
+const at = (id: CellId) => `${ROW_START[CELL_INFO[id].row]} ${COL_START[CELL_INFO[id].col]}`
+
 const cells = computed(() =>
-  (['A', 'B', 'C'] as const).map((id: CellId) => {
-    const state = props.frame.cells[id]
-    const mark: MarkKind | 'none' = state.mark ?? 'none'
+  DRAWN.map((id) => {
+    const info = CELL_INFO[id]
+    const water = isWater(id) ? id : null
+    const mark: MarkKind | 'none' | null = water ? (props.frame.cells[water].mark ?? 'none') : null
     return {
       id,
+      kind: info.kind,
+      position: at(id),
+      distance: goalDistance(id),
       mark,
       enemies: enemiesIn(props.frame, id),
-      deficit: markDeficit(props.frame, id),
+      deficit: water ? markDeficit(props.frame, water) : 0,
     }
   }),
 )
 
-const POSITION: Record<CellId, string> = {
-  A: 'col-start-1 row-start-2',
-  B: 'col-start-2 row-start-2',
-  C: 'col-start-2 row-start-3',
-}
+const arrived = computed(() => props.frame.enemies.filter((e) => e.phase === 'arrived'))
 
 function enemyDetail(e: EnemyState): string {
-  if (e.phase === 'stealthing' && e.progress) return `${e.progress.done}/${e.progress.total}`
-  if (e.phase === 'shuttling' && e.target) return `→ ${e.target}`
+  if (e.phase === 'entering' && e.progress) return `${e.progress.done}/${e.progress.total}`
+  if (e.phase === 'swimming' && e.target) return `→ ${e.target}`
   if (e.phase === 'waiting' && e.retryAt !== undefined) return `@${e.retryAt}`
   return ''
 }
@@ -43,36 +52,58 @@ function enemyDetail(e: EnemyState): string {
 
 <template>
   <div
-    class="grid grid-cols-[repeat(2,minmax(0,11rem))_4rem] grid-rows-[3rem_repeat(2,11rem)] gap-2"
+    class="grid grid-cols-[repeat(2,minmax(0,10rem))_6rem] grid-rows-[auto_repeat(2,10rem)] gap-2"
   >
     <div
-      data-testid="exit-cell"
-      class="col-start-1 row-start-1 flex items-center justify-between rounded-lg border-2 border-dashed border-slate-300 px-2 text-sm text-slate-500"
+      data-testid="goal"
+      :class="[
+        at('Y'),
+        'flex flex-col gap-1 rounded-lg border-2 border-dashed border-indigo-400 px-2 py-1 text-xs text-slate-600',
+      ]"
     >
-      <span>出口格（堵死）</span>
-      <span :class="[MARK_CLASS.soldier, 'rounded px-2 py-0.5 text-xs ring-1']">兵</span>
+      <p>↑ Y：固定放兵，走上去即失敗</p>
+      <p v-if="arrived.length" class="flex flex-wrap items-center gap-1 text-red-700">
+        已抵達：
+        <span
+          v-for="e in arrived"
+          :key="e.id"
+          data-testid="arrived"
+          class="rounded-full bg-red-600 px-2 py-0.5 text-white"
+          >{{ e.id }}</span
+        >
+      </p>
     </div>
 
     <div
-      class="col-start-1 row-start-3 rounded-lg bg-[repeating-linear-gradient(45deg,var(--color-slate-300)_0_6px,var(--color-slate-200)_6px_12px)]"
-      aria-label="X（牆）"
-    ></div>
-
-    <div class="col-start-3 row-start-3 flex items-center text-sm text-slate-500">← 入口</div>
+      data-testid="entry"
+      :class="[at('X'), 'flex items-center text-xs leading-snug text-slate-500']"
+    >
+      ← 進場<br />（踩上 C 邊緣）
+    </div>
 
     <section
       v-for="cell in cells"
       :key="cell.id"
       :data-cell="cell.id"
+      :data-kind="cell.kind"
       :class="[
-        POSITION[cell.id],
-        'flex flex-col gap-2 rounded-lg border-2 bg-white p-2',
+        cell.position,
+        'flex flex-col gap-1.5 rounded-lg border-2 p-2',
+        cell.kind === 'water' ? 'bg-sky-50' : 'bg-[#d9b56f]',
         cell.deficit > 0 ? 'border-red-500' : 'border-slate-300',
       ]"
     >
-      <header class="text-2xl font-bold text-slate-700">{{ cell.id }}</header>
+      <header class="flex items-baseline justify-between">
+        <span class="text-2xl font-bold text-slate-700">{{ cell.id }}</span>
+        <span class="text-xs text-slate-500">
+          {{ KIND_LABEL[cell.kind] }}
+        </span>
+      </header>
+
+      <p data-testid="distance" class="text-xs text-slate-400">距離 {{ cell.distance }}</p>
 
       <span
+        v-if="cell.mark"
         data-testid="mark"
         :class="[MARK_CLASS[cell.mark], 'self-start rounded px-2 py-0.5 text-xs ring-1']"
         >{{ MARK_LABEL[cell.mark] }}</span
