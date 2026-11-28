@@ -15,7 +15,7 @@ const trace: Trace = {
         cells: { C: { mark: 'occupy' } },
         enemies: [{ id: 'F1', phase: 'entering', cell: 'C', progress: { done: 0, total: 8 } }],
       }),
-      events: [{ actor: 'F1', text: 'e0' }],
+      events: [{ kind: 'enterStart', fish: 'F1', cell: 'C' }],
     },
     {
       ...makeFrame({
@@ -23,7 +23,7 @@ const trace: Trace = {
         cells: { C: { mark: 'fish' } },
         enemies: [{ id: 'F1', phase: 'inWater', cell: 'C' }],
       }),
-      events: [{ actor: 'F1', text: 'e1' }],
+      events: [{ kind: 'enterDone', fish: 'F1', cell: 'C' }],
     },
   ],
 }
@@ -63,7 +63,7 @@ describe('TraceViewer', () => {
     await w.get('input[type="range"]').setValue('5')
     expect(w.get('[data-cell="C"] [data-testid="mark"]').text()).toBe('占')
     expect(w.findAll('[data-testid="event"][data-current="true"]').map((e) => e.text())).toEqual([
-      expect.stringContaining('e0'),
+      expect.stringContaining('入水開始'),
     ])
   })
 

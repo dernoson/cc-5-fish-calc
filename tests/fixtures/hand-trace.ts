@@ -1,5 +1,10 @@
 /** The hand-derived four-fish trace from plan 0002, kept as the simulator's reference answer. */
-import type { EnemyState, Frame, MarkKind, Trace, WaterCellId } from '../../src/trace/types'
+import type { EnemyState, Frame, MarkKind, WaterCellId } from '../../src/trace/types'
+
+/** A frame as written by hand in plan 0002, with its narration kept as plain text. */
+type HandFrame = Omit<Frame, 'events'> & {
+  events: { actor: string; text: string; cell?: string; highlight?: boolean }[]
+}
 
 type Mark = MarkKind | null
 
@@ -43,7 +48,7 @@ const P2 = pending('F2')
 const P3 = pending('F3')
 const P4 = pending('F4')
 
-const frames: Frame[] = [
+const frames: HandFrame[] = [
   {
     tick: 0,
     cells: cells(null, null, 'occupy'),
@@ -271,7 +276,7 @@ const frames: Frame[] = [
   },
 ]
 
-export const handTrace: Trace = {
+export const handTrace = {
   title: '範例：四條魚',
   description:
     '玩家的兵搶先落在 F1 的游動目的格，F1 卡死；F2 帶來的魚被 F1 領走，卡死轉移到 F2。之後 B 被兵佔住，F1 後退不成而出水再入水；F4 踩著 B 的兵與 A 的魚走上 Y，出水的 F3 也跟著走上 Y。',

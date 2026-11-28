@@ -5,7 +5,11 @@ import type { Scenario } from '../../src/scenario/scenario'
 import type { Frame } from '../../src/trace/types'
 import { handTrace } from '../fixtures/hand-trace'
 
-const state = (f: Frame) => ({ tick: f.tick, cells: f.cells, enemies: f.enemies })
+const state = (f: Pick<Frame, 'tick' | 'cells' | 'enemies'>) => ({
+  tick: f.tick,
+  cells: f.cells,
+  enemies: f.enemies,
+})
 
 const scenario = (s: Partial<Scenario>): Scenario => ({
   version: 1,
@@ -98,5 +102,29 @@ describe('simulate', () => {
     const id = onD(frames[exit]!)!.id
     const atA = frames.slice(exit + 1).find((f) => f.enemies.find((e) => e.id === id)?.cell === 'A')
     expect(atA!.tick).toBe(frames[exit]!.tick + 9)
+  })
+})
+
+describe('simulate events', () => {
+  const eventsAt = (tick: number) => frameAt(simulate(sampleScenario).frames, tick).events
+
+  it('simulate shall record a passed swim check and a 兵 placed in the same tick as structured events.', () => {
+    expect(eventsAt(128)).toEqual([
+      { kind: 'swimOk', fish: 'F1', from: 'C', to: 'B' },
+      { kind: 'place', cell: 'B' },
+    ])
+  })
+
+  it('simulate shall record a failed swim attempt with the cell the fish is stuck in.', () => {
+    expect(eventsAt(248)).toEqual([{ kind: 'swimFail', fish: 'F1', cell: 'B' }])
+  })
+
+  it('simulate shall record leaving the water with the cell left and the land cell reached.', () => {
+    expect(eventsAt(488)).toEqual([{ kind: 'exit', fish: 'F1', from: 'A', to: 'D' }])
+  })
+
+  it('simulate shall record the start and the end of entering the water.', () => {
+    expect(eventsAt(497)).toEqual([{ kind: 'enterStart', fish: 'F1', cell: 'A' }])
+    expect(eventsAt(505)).toEqual([{ kind: 'enterDone', fish: 'F1', cell: 'A' }])
   })
 })
