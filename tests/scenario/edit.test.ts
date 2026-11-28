@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { addAction, deleteAction, updateAction } from '../../src/scenario/edit'
-import { sampleScenario } from '../../src/data/sample-scenario'
+import { handScenario } from '../fixtures/hand-scenario'
 import type { Scenario } from '../../src/scenario/scenario'
 
 const base: Scenario = {
@@ -105,8 +105,8 @@ describe('deleteAction', () => {
     expect(s.placeSoldier).toEqual(base.placeSoldier)
   })
 
-  it("When the sample's first place is deleted, deleteAction shall also delete the removal at t=135.", () => {
-    const s = deleteAction(sampleScenario, { type: 'place', index: 0 })
+  it("When the hand example's first place is deleted, deleteAction shall also delete the removal at t=135.", () => {
+    const s = deleteAction(handScenario, { type: 'place', index: 0 })
     expect(s.removeSoldier).toEqual([])
     expect(s.placeSoldier).toEqual([{ tick: 480, cell: 'B' }])
   })

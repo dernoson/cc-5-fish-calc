@@ -7,6 +7,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import type { ActionChange, ActionRef, NewAction } from '../scenario/edit'
 import type { PlayerCell } from '../scenario/scenario'
 import { formatEvent, groupRows, type LogRow } from '../trace/events'
+import { formatTime, parseTime } from '../trace/time'
 import type { Frame, TraceEvent } from '../trace/types'
 
 const props = withDefaults(
@@ -69,13 +70,13 @@ function toggle(key: string) {
 }
 
 const editing = ref<string | null>(null)
-const editTick = ref(0)
+const editTick = ref('')
 const editCell = ref<PlayerCell>('B')
 const editText = ref('')
 
 function startEdit(r: LogRow) {
   editing.value = r.key
-  editTick.value = r.tick
+  editTick.value = formatTime(r.tick)
   if (r.event.kind === 'note') editText.value = r.event.text
   if ('cell' in r.event && CELLS.includes(r.event.cell as PlayerCell))
     editCell.value = r.event.cell as PlayerCell
@@ -87,7 +88,8 @@ const blank = (text: string) => text.trim() === ''
 function saveEdit(r: LogRow) {
   const action = actionOf(r.event)!
   if (action.type === 'note' && blank(editText.value)) return
-  const tick = Math.max(0, Math.floor(Number(editTick.value)))
+  const tick = parseTime(editTick.value)
+  if (tick === null) return
   const change =
     action.type === 'enter'
       ? { tick }
@@ -103,12 +105,16 @@ const addTick = ref<string>('')
 const addCell = ref<PlayerCell>('B')
 const addText = ref('')
 
-const addBlocked = computed(() => addType.value === 'note' && blank(addText.value))
+/** The add bar's tick: the current tick when the time box is empty, `null` when it is not a time. */
+const addAt = computed(() => (addTick.value.trim() === '' ? props.tick : parseTime(addTick.value)))
+
+const addBlocked = computed(
+  () => addAt.value === null || (addType.value === 'note' && blank(addText.value)),
+)
 
 function submitAdd() {
   if (addBlocked.value) return
-  const raw = String(addTick.value).trim()
-  const tick = raw === '' ? props.tick : Math.max(0, Math.floor(Number(raw)))
+  const tick = addAt.value!
   const action: NewAction =
     addType.value === 'enter'
       ? { type: 'enter', tick }
@@ -162,10 +168,9 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
       <input
         v-model="addTick"
         data-testid="add-tick"
-        type="number"
-        min="0"
-        :placeholder="`t=${tick}`"
-        :class="[inputClass, 'w-20']"
+        :placeholder="formatTime(tick)"
+        title="秒:tick，或直接輸入 tick 數"
+        :class="[inputClass, 'w-20 font-mono']"
       />
       <input
         v-if="addType === 'note'"
@@ -202,9 +207,8 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
           <input
             v-model="editTick"
             data-testid="edit-tick"
-            type="number"
-            min="0"
-            :class="[inputClass, 'w-20']"
+            title="秒:tick，或直接輸入 tick 數"
+            :class="[inputClass, 'w-20 font-mono']"
           />
           <input
             v-if="actionOf(item.row.event)?.type === 'note'"
@@ -223,7 +227,10 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
           <button
             data-testid="edit-save"
             class="rounded bg-slate-800 px-2 py-0.5 text-white disabled:opacity-40"
-            :disabled="actionOf(item.row.event)?.type === 'note' && blank(editText)"
+            :disabled="
+              parseTime(editTick) === null ||
+              (actionOf(item.row.event)?.type === 'note' && blank(editText))
+            "
             @click="saveEdit(item.row)"
           >
             儲存
@@ -238,9 +245,9 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
           :class="rowClass(item.row)"
           @click="emit('select', item.row.frame)"
         >
-          <span class="w-14 shrink-0 font-mono text-xs leading-5 text-slate-400"
-            >t={{ item.row.tick }}</span
-          >
+          <span class="w-14 shrink-0 font-mono text-xs leading-5 text-slate-400">{{
+            formatTime(item.row.tick)
+          }}</span>
           <span class="flex-1">{{ item.row.text }}</span>
           <template v-if="actionOf(item.row.event)">
             <button
@@ -271,9 +278,9 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
           ]"
           @click="toggle(item.key)"
         >
-          <span class="w-14 shrink-0 font-mono text-xs leading-5 text-slate-400"
-            >t={{ item.rows[0]!.tick }}</span
-          >
+          <span class="w-14 shrink-0 font-mono text-xs leading-5 text-slate-400">{{
+            formatTime(item.rows[0]!.tick)
+          }}</span>
           <span>{{ open.has(item.key) ? '▾' : '▸' }} {{ item.rows.length }} 次嘗試游動失敗</span>
         </button>
         <ol
@@ -289,9 +296,9 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
             :class="rowClass(r)"
             @click="emit('select', r.frame)"
           >
-            <span class="w-14 shrink-0 font-mono text-xs leading-5 text-slate-400"
-              >t={{ r.tick }}</span
-            >
+            <span class="w-14 shrink-0 font-mono text-xs leading-5 text-slate-400">{{
+              formatTime(r.tick)
+            }}</span>
             <span>{{ r.text }}</span>
           </li>
         </ol>

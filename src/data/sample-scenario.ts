@@ -1,18 +1,16 @@
-/** The inputs of the four-fish example from plan 0002: the page's default scenario. */
+/** The page's default scenario: five fish entering at the ticks the user gave, no player actions. */
 import type { Scenario } from '../scenario/scenario'
 
 export const sampleScenario: Scenario = {
   version: 1,
   fish: [
-    { id: 'F1', enterTick: 0 },
-    { id: 'F2', enterTick: 150 },
-    { id: 'F3', enterTick: 420 },
-    { id: 'F4', enterTick: 520 },
+    { id: 'F1', enterTick: 3285 },
+    { id: 'F2', enterTick: 4245 },
+    { id: 'F3', enterTick: 5310 },
+    { id: 'F4', enterTick: 6585 },
+    { id: 'F5', enterTick: 6785 },
   ],
-  placeSoldier: [
-    { tick: 128, cell: 'B' },
-    { tick: 480, cell: 'B' },
-  ],
-  removeSoldier: [{ tick: 135, cell: 'B' }],
+  placeSoldier: [],
+  removeSoldier: [],
   notes: [],
 }

@@ -137,6 +137,31 @@ describe('EventLog', () => {
       ])
     })
 
+    it('EventLog shall show the time of each row as seconds:ticks.', () => {
+      const w = mount(EventLog, { props })
+      const place = w.findAll('[data-testid="event"]').find((r) => r.text().includes('玩家放兵'))!
+      expect(place.text()).toContain('0:20')
+    })
+
+    it("When a row is edited, EventLog shall fill the time box with the row's time as seconds:ticks.", async () => {
+      const w = mount(EventLog, { props })
+      await w.findAll('[data-testid="edit"]')[1]!.trigger('click')
+      expect((w.get('[data-testid="edit-tick"]').element as HTMLInputElement).value).toBe('0:20')
+    })
+
+    it('When an edited time is given as seconds:ticks, EventLog shall emit it as a tick.', async () => {
+      const w = mount(EventLog, { props })
+      await w.findAll('[data-testid="edit"]')[1]!.trigger('click')
+      await w.get('[data-testid="edit-tick"]').setValue('1:03')
+      await w.get('[data-testid="edit-save"]').trigger('click')
+      expect(w.emitted('update-action')).toEqual([
+        [
+          { type: 'place', index: 0 },
+          { tick: 33, cell: 'B' },
+        ],
+      ])
+    })
+
     it('When an entry row is edited, EventLog shall offer the tick only.', async () => {
       const w = mount(EventLog, { props })
       await w.findAll('[data-testid="edit"]')[0]!.trigger('click')

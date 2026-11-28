@@ -16,22 +16,21 @@ describe('App', () => {
       'F2',
       'F3',
       'F4',
+      'F5',
     ])
   })
 })
 
 describe('App editing', () => {
-  it("When the sample's first place is deleted, App shall replay without the race.", async () => {
+  it("When a fish's entry is deleted, App shall replay without that fish.", async () => {
     const w = mount(App)
-    const placeRow = w
-      .findAll('[data-testid="event"]')
-      .find((r) => r.text().includes('t=128') && r.text().includes('玩家放兵'))!
-    await placeRow.get('[data-testid="delete"]').trigger('click')
-    expect(w.findAll('[data-testid="event"]').some((r) => r.text().includes('玩家抽兵 (B)'))).toBe(
-      false,
-    )
-    const rangeInput = w.get('input[type="range"]')
-    await rangeInput.setValue('129')
-    expect(w.get('[data-cell="B"] [data-testid="mark"]').text()).toBe('魚')
+    const entry = w.findAll('[data-testid="event"]').find((r) => r.text().includes('F5 進場'))!
+    await entry.get('[data-testid="delete"]').trigger('click')
+    expect(w.findAll('[data-enemy]').map((r) => r.attributes('data-enemy'))).toEqual([
+      'F1',
+      'F2',
+      'F3',
+      'F4',
+    ])
   })
 })

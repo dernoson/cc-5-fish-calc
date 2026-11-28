@@ -44,10 +44,10 @@ describe('TraceViewer', () => {
     expect(tickText(w)).toContain('0')
   })
 
-  it('TraceViewer shall show the current tick over the last tick as tick N/total.', async () => {
+  it('TraceViewer shall show the current time over the last time as seconds:ticks.', async () => {
     const w = mount(TraceViewer, { props: { trace } })
     await w.get('input[type="range"]').setValue('5')
-    expect(w.get('[data-testid="tick-line"]').text()).toBe('tick 5/20')
+    expect(w.get('[data-testid="tick-line"]').text()).toBe('時間 0:05 / 0:20')
   })
 
   it('TraceViewer shall place the event log in its own column beside the map and the fish list.', () => {

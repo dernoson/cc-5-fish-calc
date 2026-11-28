@@ -3,6 +3,7 @@
 import { computed, ref, watch } from 'vue'
 import type { ActionChange, ActionRef, NewAction } from '../scenario/edit'
 import type { Frame, Trace } from '../trace/types'
+import { formatTime } from '../trace/time'
 import EnemyTable from './EnemyTable.vue'
 import EventLog from './EventLog.vue'
 import GridMap from './GridMap.vue'
@@ -63,10 +64,10 @@ const frame = computed<Frame>(() => {
     <div class="grid gap-6 md:grid-cols-[auto_1fr]">
       <div data-testid="left-column" class="flex flex-col gap-3">
         <p data-testid="tick-line" class="text-sm text-slate-500">
-          tick
+          時間
           <span class="font-mono text-lg text-slate-800"
-            ><span data-testid="tick">{{ tick }}</span
-            >/{{ maxTick }}</span
+            ><span data-testid="tick">{{ formatTime(tick) }}</span> /
+            {{ formatTime(maxTick) }}</span
           >
         </p>
         <GridMap :frame="frame" />

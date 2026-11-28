@@ -17,8 +17,8 @@ export const DEFAULT_HORIZON = 600
 
 const ENTER_TICKS = 8
 const ATTEMPT_TICKS = 120
-/** Ticks to walk one cell's length, straight or turning alike. */
-const WALK_TICKS = 18
+/** Ticks to walk one cell's length: 0.6 cells a second at 30 ticks a second. */
+const WALK_TICKS = 50
 
 /** A straight walk in cell units (A's top-left corner at the origin) and the cell edges it crosses. */
 interface WalkPath {
@@ -90,6 +90,15 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
     due: f.enterTick,
     action: { kind: 'edge', cell: 'C' },
   }))
+  /** The order fish act in within a tick: earliest entry first, ties in input order. */
+  const actingOrder = scenario.fish
+    .map((f, i) => ({ f: fish[i]!, enterTick: f.enterTick }))
+    .sort((a, b) => a.enterTick - b.enterTick)
+    .map((x) => x.f)
+  /** Cells a fish has passed the swim check for but not yet reached; other fish treat them as marked. */
+  const reserved = new Set<WaterCellId>()
+  /** True when a fish may enter or swim into `cell`: no mark and no fish on its way there. */
+  const free = (cell: WaterCellId) => marks[cell] === null && !reserved.has(cell)
 
   const inputTicks = [
     ...scenario.fish.map((f) => f.enterTick),
@@ -126,7 +135,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
       return
     }
     f.cell = cell
-    if (isWater(cell) && marks[cell] === null) {
+    if (isWater(cell) && free(cell)) {
       marks[cell] = 'occupy'
       f.phase = 'entering'
       f.enteringSince = t
@@ -156,8 +165,9 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
     if (marks[cell] === 'fish') {
       for (const next of moveOrder(cell)) {
         if (isWater(next)) {
-          if (marks[next] !== null) continue
+          if (!free(next)) continue
           marks[cell] = null
+          reserved.add(next)
           f.phase = 'swimming'
           f.target = next
           schedule(f, t + 1, { kind: 'arrive' })
@@ -185,6 +195,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
     f.target = undefined
     f.phase = 'inWater'
     schedule(f, f.nextAttempt, { kind: 'attempt' })
+    reserved.delete(to)
     const marked = marks[to] === null
     if (marked) marks[to] = 'fish'
     events.push({ kind: 'swimArrive', fish: f.id, cell: to, marked })
@@ -234,7 +245,7 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
     if (!Number.isFinite(t) || t > end) break
     playerTicks.delete(t)
     events = []
-    for (const f of fish) {
+    for (const f of actingOrder) {
       if (f.due !== t || !f.action) continue
       const action = f.action
       if (action.kind === 'edge') atEdge(f, t, action.cell)
