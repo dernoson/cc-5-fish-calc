@@ -63,7 +63,7 @@ const frame = computed<Frame>(() => {
 
     <div class="grid gap-6 md:grid-cols-[auto_1fr]">
       <div data-testid="left-column" class="flex flex-col gap-3">
-        <p data-testid="tick-line" class="text-sm text-slate-500">
+        <p data-testid="tick-line" data-tour="time" class="self-start text-sm text-slate-500">
           時間
           <span class="font-mono text-lg text-slate-800"
             ><span data-testid="tick">{{ formatTime(tick) }}</span> /
@@ -73,7 +73,7 @@ const frame = computed<Frame>(() => {
         <GridMap :frame="frame" />
         <EnemyTable :enemies="frame.enemies" />
       </div>
-      <div data-testid="right-column" class="relative min-h-80 min-w-0">
+      <div data-testid="right-column" data-tour="events" class="relative min-h-80 min-w-0">
         <div class="absolute inset-0">
           <EventLog
             :frames="frames"

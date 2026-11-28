@@ -34,3 +34,13 @@ describe('App editing', () => {
     ])
   })
 })
+
+describe('App tour', () => {
+  it('When the tutorial button is clicked, App shall start the guided tour.', async () => {
+    const w = mount(App, { attachTo: document.body })
+    expect(w.get('[data-testid="tour-start"]').text()).toBe('使用教學')
+    await w.get('[data-testid="tour-start"]').trigger('click')
+    expect(document.querySelector('[data-testid="tour-card"]')).not.toBeNull()
+    w.unmount()
+  })
+})

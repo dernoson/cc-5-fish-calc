@@ -39,7 +39,7 @@ async function run() {
 </script>
 
 <template>
-  <div class="flex flex-col items-end gap-1">
+  <div data-tour="plan" class="flex flex-col items-end gap-1">
     <button
       data-testid="plan"
       class="rounded bg-slate-800 px-3 py-1 text-sm text-white disabled:opacity-40"
