@@ -22,8 +22,7 @@ export interface CellState {
 }
 
 /** What a fish is doing at one tick. */
-export type EnemyPhase =
-  'pending' | 'walking' | 'entering' | 'inWater' | 'swimming' | 'waiting' | 'arrived'
+export type EnemyPhase = 'pending' | 'walking' | 'entering' | 'inWater' | 'swimming' | 'arrived'
 
 /** One fish at one tick. */
 export interface EnemyState {
@@ -34,10 +33,11 @@ export interface EnemyState {
   cell: CellId | null
   /** Destination cell, present only while `swimming`: the check has passed, the 魚 not yet placed. */
   target?: WaterCellId
-  /** Ticks elapsed and required, present only while `entering`. */
+  /**
+   * Ticks elapsed and required: of entering the water (out of 8) while `entering`,
+   * or since the last swim attempt (out of 120) while `inWater`.
+   */
   progress?: { done: number; total: number }
-  /** Tick of the next attempt, present only while `waiting`. */
-  retryAt?: number
 }
 
 /** Something that happened at a frame's tick. */

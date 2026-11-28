@@ -6,9 +6,8 @@ import type { EnemyState } from '../trace/types'
 defineProps<{ enemies: EnemyState[] }>()
 
 function detail(e: EnemyState): string {
-  if (e.phase === 'entering' && e.progress) return `（${e.progress.done}/${e.progress.total}）`
+  if (e.progress) return `（${e.progress.done}/${e.progress.total}）`
   if (e.phase === 'swimming' && e.target) return `（→ ${e.target}）`
-  if (e.phase === 'waiting' && e.retryAt !== undefined) return `（t=${e.retryAt}）`
   return ''
 }
 </script>

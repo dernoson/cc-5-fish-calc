@@ -21,9 +21,17 @@ const trace: Trace = {
       ...makeFrame({
         tick: 8,
         cells: { C: { mark: 'fish' } },
-        enemies: [{ id: 'F1', phase: 'inWater', cell: 'C' }],
+        enemies: [{ id: 'F1', phase: 'inWater', cell: 'C', progress: { done: 0, total: 120 } }],
       }),
       events: [{ kind: 'enterDone', fish: 'F1', cell: 'C' }],
+    },
+    {
+      ...makeFrame({
+        tick: 20,
+        cells: { B: { mark: 'soldier' }, C: { mark: 'fish' } },
+        enemies: [{ id: 'F1', phase: 'inWater', cell: 'C', progress: { done: 12, total: 120 } }],
+      }),
+      events: [{ kind: 'place', cell: 'B' }],
     },
   ],
 }
@@ -65,6 +73,14 @@ describe('TraceViewer', () => {
     expect(w.findAll('[data-testid="event"][data-current="true"]').map((e) => e.text())).toEqual([
       expect.stringContaining('入水開始'),
     ])
+  })
+
+  it('While a fish is in the water, TraceViewer shall count its ticks since the last attempt up with the tick.', async () => {
+    const w = mount(TraceViewer, { props: { trace } })
+    await w.get('input[type="range"]').setValue('8')
+    await w.get('[data-testid="next"]').trigger('click')
+    await w.get('[data-testid="next"]').trigger('click')
+    expect(w.get('[data-enemy="F1"] [data-testid="phase"]').text()).toBe('水中（2/120）')
   })
 
   it('While a fish is entering the water, TraceViewer shall count its progress up with the tick.', async () => {

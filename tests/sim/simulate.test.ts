@@ -5,10 +5,21 @@ import type { Scenario } from '../../src/scenario/scenario'
 import type { Frame } from '../../src/trace/types'
 import { handTrace } from '../fixtures/hand-trace'
 
-const state = (f: Pick<Frame, 'tick' | 'cells' | 'enemies'>) => ({
+/** Position, phase and marks only; the hand trace's `waiting` counts as `inWater`. */
+const state = (f: {
+  tick: number
+  cells: Frame['cells']
+  enemies: { id: string; phase: string; cell: string | null; target?: string; progress?: object }[]
+}) => ({
   tick: f.tick,
   cells: f.cells,
-  enemies: f.enemies,
+  enemies: f.enemies.map((e) => ({
+    id: e.id,
+    phase: e.phase === 'waiting' ? 'inWater' : e.phase,
+    cell: e.cell,
+    ...(e.target ? { target: e.target } : {}),
+    ...(e.phase === 'entering' ? { progress: e.progress } : {}),
+  })),
 })
 
 const scenario = (s: Partial<Scenario>): Scenario => ({
@@ -32,7 +43,12 @@ describe('simulate', () => {
     const { frames } = simulate(scenario({ fish: [{ id: 'F1', enterTick: 10 }] }))
     expect(frameAt(frames, 10).cells.C.mark).toBe('occupy')
     expect(frameAt(frames, 18).cells.C.mark).toBe('fish')
-    expect(frameAt(frames, 18).enemies[0]).toEqual({ id: 'F1', phase: 'inWater', cell: 'C' })
+    expect(frameAt(frames, 18).enemies[0]).toEqual({
+      id: 'F1',
+      phase: 'inWater',
+      cell: 'C',
+      progress: { done: 0, total: 120 },
+    })
   })
 
   it('While a fish is entering the water, simulate shall report the ticks it has spent entering so far.', () => {
@@ -126,5 +142,28 @@ describe('simulate events', () => {
   it('simulate shall record the start and the end of entering the water.', () => {
     expect(eventsAt(497)).toEqual([{ kind: 'enterStart', fish: 'F1', cell: 'A' }])
     expect(eventsAt(505)).toEqual([{ kind: 'enterDone', fish: 'F1', cell: 'A' }])
+  })
+})
+
+describe('simulate fish in the water', () => {
+  const fishAt = (tick: number, id: string) =>
+    frameAt(simulate(sampleScenario).frames, tick).enemies.find((e) => e.id === id)!
+
+  it('After a failed attempt, simulate shall keep the fish in the water with its count back at 0.', () => {
+    expect(fishAt(248, 'F1')).toEqual({
+      id: 'F1',
+      phase: 'inWater',
+      cell: 'B',
+      progress: { done: 0, total: 120 },
+    })
+  })
+
+  it('When a fish reaches its swim target, simulate shall count from the passed check a tick earlier.', () => {
+    expect(fishAt(129, 'F1')).toMatchObject({ phase: 'inWater', progress: { done: 1, total: 120 } })
+  })
+
+  it('simulate shall report no fish as waiting.', () => {
+    const phases = simulate(sampleScenario).frames.flatMap((f) => f.enemies.map((e) => e.phase))
+    expect(phases).not.toContain('waiting')
   })
 })

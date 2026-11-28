@@ -22,7 +22,7 @@ const index = computed(() => {
   return i
 })
 
-/** The state at the current tick: the last frame, with entering progress counted forward. */
+/** The state at the current tick: the last frame, with every fish's progress counted forward. */
 const frame = computed<Frame>(() => {
   const f = frames.value[index.value]!
   const elapsed = tick.value - f.tick
@@ -30,7 +30,7 @@ const frame = computed<Frame>(() => {
     ...f,
     tick: tick.value,
     enemies: f.enemies.map((e) =>
-      e.phase === 'entering' && e.progress
+      e.progress
         ? {
             ...e,
             progress: {

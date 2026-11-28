@@ -29,7 +29,6 @@ interface Fish {
   phase: EnemyPhase
   cell: CellId | null
   target?: WaterCellId
-  retryAt?: number
   /** Tick of the next swim attempt while in the water; kept through a swim. */
   nextAttempt: number
   /** Tick the fish started entering the water, while `entering`. */
@@ -105,7 +104,6 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
 
   function attempt(f: Fish, t: number) {
     const cell = f.cell as WaterCellId
-    f.retryAt = undefined
     f.nextAttempt = t + ATTEMPT_TICKS
     if (marks[cell] === 'fish') {
       for (const next of moveOrder(cell)) {
@@ -126,9 +124,8 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
         return
       }
     }
-    f.phase = 'waiting'
-    f.retryAt = f.nextAttempt
-    schedule(f, f.retryAt, { kind: 'attempt' })
+    f.phase = 'inWater'
+    schedule(f, f.nextAttempt, { kind: 'attempt' })
     events.push({ kind: 'swimFail', fish: f.id, cell })
   }
 
@@ -161,7 +158,8 @@ export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
       const e: EnemyState = { id: f.id, phase: f.phase, cell: f.cell }
       if (f.phase === 'swimming' && f.target) e.target = f.target
       if (f.phase === 'entering') e.progress = { done: t - f.enteringSince, total: ENTER_TICKS }
-      if (f.phase === 'waiting' && f.retryAt !== undefined) e.retryAt = f.retryAt
+      if (f.phase === 'inWater')
+        e.progress = { done: t - (f.nextAttempt - ATTEMPT_TICKS), total: ATTEMPT_TICKS }
       return e
     })
 

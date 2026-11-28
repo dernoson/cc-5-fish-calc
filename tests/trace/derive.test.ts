@@ -8,7 +8,7 @@ describe('enemiesIn', () => {
       enemies: [
         { id: 'F1', phase: 'inWater', cell: 'B' },
         { id: 'F2', phase: 'inWater', cell: 'C' },
-        { id: 'F3', phase: 'waiting', cell: 'B', retryAt: 9 },
+        { id: 'F3', phase: 'inWater', cell: 'B' },
       ],
     })
     expect(enemiesIn(frame, 'B').map((e) => e.id)).toEqual(['F1', 'F3'])
