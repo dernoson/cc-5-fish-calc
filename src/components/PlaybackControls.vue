@@ -53,6 +53,8 @@ function reset() {
 }
 
 onBeforeUnmount(stop)
+
+defineExpose({ togglePlay, reset })
 </script>
 
 <template>

@@ -1,15 +1,23 @@
 <script setup lang="ts">
 /** A tick-by-tick replay of one trace: map, fish, controls and event log. */
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { ActionChange, ActionRef, NewAction } from '../scenario/edit'
 import type { Frame, Trace } from '../trace/types'
+import { isTyping } from '../trace/keys'
 import { formatTime } from '../trace/time'
 import EnemyTable from './EnemyTable.vue'
 import EventLog from './EventLog.vue'
 import GridMap from './GridMap.vue'
 import PlaybackControls from './PlaybackControls.vue'
 
-const props = defineProps<{ trace: Trace }>()
+const props = withDefaults(
+  defineProps<{
+    trace: Trace
+    /** Whether space, R and the arrow, D and A keys drive the replay. */
+    keyboard?: boolean
+  }>(),
+  { keyboard: true },
+)
 
 const emit = defineEmits<{
   'update-action': [ref: ActionRef, change: ActionChange]
@@ -22,6 +30,32 @@ const minTick = computed(() => frames.value[0]?.tick ?? 0)
 const maxTick = computed(() => frames.value[frames.value.length - 1]?.tick ?? 0)
 
 const tick = ref(minTick.value)
+
+const controls = ref<InstanceType<typeof PlaybackControls>>()
+
+/** Space plays or pauses, R resets; the right arrow or D steps forward, the left arrow or A back. */
+function onKey(e: KeyboardEvent) {
+  if (!props.keyboard || e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return
+  const k = e.key.toLowerCase()
+  if (k === ' ') {
+    e.preventDefault()
+    // A focused button would also take the space as a click.
+    if (e.target instanceof HTMLButtonElement) e.target.blur()
+    controls.value?.togglePlay()
+  } else if (k === 'r') {
+    e.preventDefault()
+    controls.value?.reset()
+  } else if (k === 'arrowright' || k === 'd') {
+    e.preventDefault()
+    tick.value = Math.min(tick.value + 1, maxTick.value)
+  } else if (k === 'arrowleft' || k === 'a') {
+    e.preventDefault()
+    tick.value = Math.max(tick.value - 1, minTick.value)
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 /** A new trace after an edit keeps the current tick, pulled back inside its range. */
 watch([minTick, maxTick], ([lo, hi]) => {
@@ -59,7 +93,7 @@ const frame = computed<Frame>(() => {
 
 <template>
   <div class="flex flex-col gap-4">
-    <PlaybackControls v-model:tick="tick" :min-tick="minTick" :max-tick="maxTick" />
+    <PlaybackControls ref="controls" v-model:tick="tick" :min-tick="minTick" :max-tick="maxTick" />
 
     <div class="grid gap-6 md:grid-cols-[auto_1fr]">
       <div data-testid="left-column" class="flex flex-col gap-3">
