@@ -156,6 +156,7 @@ const smallButton = 'rounded px-1.5 py-0.5 text-xs text-slate-500 hover:bg-slate
     class="relative flex h-full flex-col gap-1 overflow-y-auto rounded border border-slate-200 p-2 text-sm"
   >
     <li
+      data-tour="add"
       class="sticky top-0 z-10 -mx-2 -mt-2 mb-1 flex items-center gap-1.5 border-b border-slate-200 bg-white px-2 py-1.5 text-xs"
     >
       <span class="text-slate-500">新增</span>

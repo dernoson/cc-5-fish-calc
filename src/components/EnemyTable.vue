@@ -13,7 +13,7 @@ function detail(e: EnemyState): string {
 </script>
 
 <template>
-  <table class="w-full text-left text-sm">
+  <table data-tour="fish" class="w-full text-left text-sm">
     <thead class="text-xs text-slate-500">
       <tr>
         <th class="py-1 pr-3 font-medium">魚（位置）</th>

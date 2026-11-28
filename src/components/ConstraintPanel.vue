@@ -37,7 +37,10 @@ const inputClass = 'w-20 rounded border border-slate-300 px-1.5 py-0.5 font-mono
 </script>
 
 <template>
-  <section class="flex flex-col gap-2 rounded border border-slate-200 p-3 text-sm">
+  <section
+    data-tour="limits"
+    class="flex flex-col gap-2 rounded border border-slate-200 p-3 text-sm"
+  >
     <header class="flex items-baseline gap-2">
       <h2 class="font-medium">限制</h2>
       <span class="text-xs text-slate-500"
