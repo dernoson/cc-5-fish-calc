@@ -206,10 +206,27 @@ describe('simulate walking', () => {
   const fishAt = (tick: number, id: string) =>
     frameAt(frames, tick).enemies.find((e) => e.id === id)!
 
-  it('When a fish cannot enter C, simulate shall walk it diagonally and judge B, A and Y 36, 71 and 107 ticks later.', () => {
-    expect(frameAt(frames, 556).events).toEqual([{ kind: 'walk', fish: 'F4', cell: 'B' }])
-    expect(frameAt(frames, 591).events).toEqual([{ kind: 'walk', fish: 'F4', cell: 'A' }])
-    expect(frameAt(frames, 627).events).toEqual([{ kind: 'arrived', fish: 'F4' }])
+  it('When a fish cannot enter C, simulate shall walk it through the bend and judge B, A and Y 52, 59 and 111 ticks later.', () => {
+    expect(frameAt(frames, 572).events).toEqual([{ kind: 'walk', fish: 'F4', cell: 'B' }])
+    expect(frameAt(frames, 579).events).toEqual([{ kind: 'walk', fish: 'F4', cell: 'A' }])
+    expect(frameAt(frames, 631).events).toEqual([{ kind: 'arrived', fish: 'F4' }])
+  })
+
+  it('simulate shall reproduce the measured walk: F4 starts entering B at 144:26.', () => {
+    const measured = scenario({
+      fish: [
+        { id: 'F1', enterTick: 3320 },
+        { id: 'F2', enterTick: 3504 },
+        { id: 'F3', enterTick: 4265 },
+        { id: 'F4', enterTick: 4295 },
+      ],
+    })
+    const frames = simulate(measured, DEFAULT_HORIZON, { ySealed: false }).frames
+    const start = frames.find((f) =>
+      f.events.some((e) => e.kind === 'enterStart' && e.fish === 'F4'),
+    )!
+    expect(start.tick).toBe(4347)
+    expect(start.events).toContainEqual({ kind: 'enterStart', fish: 'F4', cell: 'B' })
   })
 
   it('When a fish leaves the water onto D and A has a mark, simulate shall walk it onto Y 75 ticks after leaving.', () => {
@@ -219,15 +236,25 @@ describe('simulate walking', () => {
 
   it("While a fish walks from C, simulate shall report its path from C's right edge to A's top edge.", () => {
     const walk = fishAt(520, 'F4').walk!
-    expect(walk.from).toEqual([2, 1.5])
-    expect(walk.to).toEqual([0.5, 0])
+    expect(walk.points).toEqual([
+      [2, 1.5],
+      [1.035, 0.965],
+      [0.5, 0],
+    ])
     expect(walk.start).toBe(520)
-    expect(walk.end).toBeCloseTo(520 + 1.5 * Math.SQRT2 * 50)
+    expect(walk.end).toBeCloseTo(520 + (Math.hypot(0.965, 0.535) + Math.hypot(0.535, 0.965)) * 50)
   })
 
   it('While a fish walks after leaving the water, simulate shall report its path straight up from the centre of D.', () => {
     const walk = fishAt(548, 'F3').walk!
-    expect(walk).toEqual({ from: [0.5, 1.5], to: [0.5, 0], start: 548, end: 548 + 75 })
+    expect(walk).toEqual({
+      points: [
+        [0.5, 1.5],
+        [0.5, 0],
+      ],
+      start: 548,
+      end: 548 + 75,
+    })
   })
 
   it('simulate shall report no path for a fish that is not walking.', () => {
@@ -264,7 +291,7 @@ describe('simulate fish acting in the same tick', () => {
     const frames = simulate(
       scenario({
         fish: [
-          { id: 'F2', enterTick: 92 },
+          { id: 'F2', enterTick: 76 },
           { id: 'F1', enterTick: 0 },
         ],
       }),
@@ -363,6 +390,6 @@ describe('simulate with Y unsealed', () => {
       600,
       { ySealed: false },
     ).frames
-    expect(frameAt(frames, 117).events).toContainEqual({ kind: 'arrived', fish: 'F2' })
+    expect(frameAt(frames, 121).events).toContainEqual({ kind: 'arrived', fish: 'F2' })
   })
 })
