@@ -16,6 +16,15 @@ import type { PlayerCell, Scenario } from '../scenario/scenario'
 
 const ENTER_TICKS = 8
 export const ATTEMPT_TICKS = 120
+
+/** Ticks of attempt cycle `k` (1-based) since the fish last entered the water: the third is one tick longer. */
+export const cycleTicks = (k: number) => (k === 3 ? ATTEMPT_TICKS + 1 : ATTEMPT_TICKS)
+
+/** The first attempt at or past `t`, stepping cycle by cycle from cycle `cycle` ending at `next`. */
+function attemptFrom(cycle: number, next: number, t: number) {
+  while (next < t) next += cycleTicks(++cycle)
+  return { cycle, next }
+}
 /** Ticks to walk one cell's length: 0.6 cells a second at 30 ticks a second. */
 const WALK_TICKS = 50
 
@@ -67,6 +76,8 @@ interface Fish {
   target?: WaterCellId
   /** Tick of the next swim attempt while in the water; kept through a swim. */
   nextAttempt: number
+  /** Which attempt cycle, counted from 1 at each entry into the water, ends at `nextAttempt`. */
+  cycle: number
   /** Tick the fish started entering the water, while `entering`. */
   enteringSince: number
   /** The walk under way, its start tick, and the next crossing to reach. */
@@ -159,6 +170,7 @@ export class Simulation {
       phase: 'pending',
       cell: null,
       nextAttempt: 0,
+      cycle: 0,
       enteringSince: 0,
       due: f.enterTick,
       action: { kind: 'edge', cell: 'C' },
@@ -270,9 +282,11 @@ export class Simulation {
         e.walk = { from: path.from, to: path.to, start, end: start + lengthOf(path) * WALK_TICKS }
       }
       if (f.phase === 'inWater') {
-        const since = t - (f.nextAttempt - ATTEMPT_TICKS)
-        const done = f.dormant ? ((since % ATTEMPT_TICKS) + ATTEMPT_TICKS) % ATTEMPT_TICKS : since
-        e.progress = { done, total: ATTEMPT_TICKS }
+        const { cycle, next } = f.dormant
+          ? attemptFrom(f.cycle, f.nextAttempt, t + 1)
+          : { cycle: f.cycle, next: f.nextAttempt }
+        const total = cycleTicks(cycle)
+        e.progress = { done: t - (next - total), total }
       }
       return e
     })
@@ -297,9 +311,9 @@ export class Simulation {
           rel(f.due),
           a ? (a.kind === 'edge' ? `edge${a.cell}` : a.kind) : '',
           f.dormant
-            ? `z${(((f.nextAttempt - t) % ATTEMPT_TICKS) + ATTEMPT_TICKS) % ATTEMPT_TICKS}`
+            ? `z${this.dormantClock(f)}`
             : f.phase === 'inWater' || f.phase === 'swimming'
-              ? rel(f.nextAttempt)
+              ? `${rel(f.nextAttempt)}c${Math.min(f.cycle, 4)}`
               : '',
           f.phase === 'entering' ? rel(f.enteringSince) : '',
           f.walk ? `${f.walk.path.name}${f.walk.next}@${rel(f.walk.start)}` : '',
@@ -307,6 +321,12 @@ export class Simulation {
       )
     }
     return parts.join('|')
+  }
+
+  /** A dormant fish's attempt clock from now: its next attempt tick, relative, and its cycle (4 and on alike). */
+  private dormantClock(f: Fish): string {
+    const { cycle, next } = attemptFrom(f.cycle, f.nextAttempt, this.tick)
+    return `${next - this.tick}c${Math.min(cycle, 4)}`
   }
 
   private entry(tick: number): TickInputs {
@@ -390,10 +410,10 @@ export class Simulation {
     if (!this.lazyStuck) return
     this.fish.forEach((f, fi) => {
       if (!f.dormant || f.cell !== cell) return
-      const k = Math.max(0, Math.ceil((t - f.nextAttempt) / ATTEMPT_TICKS))
-      let due = f.nextAttempt + k * ATTEMPT_TICKS
+      let { cycle, next: due } = attemptFrom(f.cycle, f.nextAttempt, t)
       // Due now but already passed over this tick: it would have failed before the 魚 appeared.
-      if (due === t && this.orderPos[fi]! <= this.stepIndex) due += ATTEMPT_TICKS
+      if (due === t && this.orderPos[fi]! <= this.stepIndex) due += cycleTicks(++cycle)
+      f.cycle = cycle
       f.nextAttempt = due
       f.dormant = false
       this.schedule(f, due, { kind: 'attempt' })
@@ -405,7 +425,8 @@ export class Simulation {
     this.marks[cell] = 'fish'
     this.wake(cell, t)
     f.phase = 'inWater'
-    f.nextAttempt = t + ATTEMPT_TICKS
+    f.cycle = 1
+    f.nextAttempt = t + cycleTicks(1)
     this.schedule(f, f.nextAttempt, { kind: 'attempt' })
     this.events.push({ kind: 'enterDone', fish: f.id, cell })
   }
@@ -413,7 +434,8 @@ export class Simulation {
   private attempt(f: Fish, t: number) {
     const cell = f.cell as WaterCellId
     this.decide(f, t, 'attempt', cell, this.marks[cell] !== 'fish')
-    f.nextAttempt = t + ATTEMPT_TICKS
+    f.cycle++
+    f.nextAttempt = t + cycleTicks(f.cycle)
     if (this.marks[cell] === 'fish') {
       for (const next of moveOrder(cell)) {
         if (isWater(next)) {

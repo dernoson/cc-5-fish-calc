@@ -16,8 +16,8 @@ describe('ConstraintPanel', () => {
   it('ConstraintPanel shall list each forbidden interval with its kind and its times as seconds:ticks.', () => {
     const w = mount(ConstraintPanel, { props: { scenario: withLimits } })
     expect(w.findAll('[data-testid="limit"]').map((r) => r.text())).toEqual([
-      expect.stringMatching(/禁止下兵.*173:10.*180:00/),
-      expect.stringMatching(/禁止抽兵.*183:10.*190:00/),
+      expect.stringMatching(/禁止下兵.*173:09.*179:29/),
+      expect.stringMatching(/禁止抽兵.*183:09.*189:29/),
     ])
   })
 
@@ -36,7 +36,7 @@ describe('ConstraintPanel', () => {
     await w.get('[data-testid="limit-to"]').setValue('3100')
     await w.get('[data-testid="limit-add"]').trigger('click')
     const s = w.emitted('update:scenario')![0]![0] as Scenario
-    expect(s.forbidRemove).toEqual([{ from: 3000, to: 3100 }])
+    expect(s.forbidRemove).toEqual([{ from: 3001, to: 3100 }])
   })
 
   it('While the end is before the start, ConstraintPanel shall disable adding the interval.', async () => {

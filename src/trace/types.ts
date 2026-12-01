@@ -35,7 +35,7 @@ export interface EnemyState {
   target?: WaterCellId
   /**
    * Ticks elapsed and required: of entering the water (out of 8) while `entering`,
-   * or since the last swim attempt (out of 120) while `inWater`.
+   * or since the last swim attempt (out of the current cycle, 120 or 121 ticks) while `inWater`.
    */
   progress?: { done: number; total: number }
   /**
