@@ -314,3 +314,55 @@ describe('simulate attempt cycles', () => {
     expect(acts.filter((t) => t > 642).slice(0, 3)).toEqual([762, 882, 1003])
   })
 })
+
+describe('simulate with Y unsealed', () => {
+  const lone = (ySealed: boolean) =>
+    simulate(scenario({ fish: [{ id: 'F1', enterTick: 0 }] }), 600, { ySealed }).frames
+
+  it('While Y is sealed, simulate shall keep a fish in A from swimming to Y.', () => {
+    expect(frameAt(lone(true), 369).events).toContainEqual({
+      kind: 'swimOk',
+      fish: 'F1',
+      from: 'A',
+      to: 'B',
+    })
+  })
+
+  it('While Y is unsealed, simulate shall let a fish in A swim to Y before any other cell.', () => {
+    expect(frameAt(lone(false), 369).events).toEqual([
+      { kind: 'swimOk', fish: 'F1', from: 'A', to: 'Y' },
+    ])
+  })
+
+  it('When a fish swims into an unsealed Y, simulate shall count it as arrived the next tick and leave Y unmarked.', () => {
+    const f = frameAt(lone(false), 370)
+    expect(f.events).toEqual([{ kind: 'arrived', fish: 'F1' }])
+    expect(f.enemies[0]).toEqual({ id: 'F1', phase: 'arrived', cell: 'Y' })
+    expect(f.cells.Y.mark).toBeNull()
+    expect(f.cells.A.mark).toBeNull()
+  })
+
+  it('While Y is unsealed, simulate shall show Y with no 兵 from the start.', () => {
+    expect(lone(false)[0]!.cells.Y.mark).toBeNull()
+    expect(lone(true)[0]!.cells.Y.mark).toBe('soldier')
+  })
+
+  it('While Y is unsealed, simulate shall still count a fish walking onto Y as arrived.', () => {
+    // A and B hold 兵 and F1 holds C, so F2 walks the whole entry path to Y's edge.
+    const frames = simulate(
+      scenario({
+        fish: [
+          { id: 'F1', enterTick: 0 },
+          { id: 'F2', enterTick: 10 },
+        ],
+        placeSoldier: [
+          { tick: 0, cell: 'A' },
+          { tick: 0, cell: 'B' },
+        ],
+      }),
+      600,
+      { ySealed: false },
+    ).frames
+    expect(frameAt(frames, 117).events).toContainEqual({ kind: 'arrived', fish: 'F2' })
+  })
+})

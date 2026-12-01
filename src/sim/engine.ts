@@ -155,13 +155,15 @@ export class Simulation {
 
   /**
    * A simulation at its start, before any tick. With `lazyStuck` the outcome is the same, but a stuck
-   * fish's repeated failing attempts are neither processed nor reported.
+   * fish's repeated failing attempts are neither processed nor reported. With `ySealed: false`, Y
+   * starts without its fixed 兵, so a fish in A can swim there; it arrives when it reaches Y.
    */
   static from(
     scenario: Scenario,
-    options: { recordDecisions?: boolean; lazyStuck?: boolean } = {},
+    options: { recordDecisions?: boolean; lazyStuck?: boolean; ySealed?: boolean } = {},
   ): Simulation {
     const sim = new Simulation()
+    if (options.ySealed === false) sim.marks.Y = null
     sim.recordDecisions = options.recordDecisions ?? false
     sim.lazyStuck = options.lazyStuck ?? false
     sim.fish = scenario.fish.map((f) => ({
@@ -470,6 +472,16 @@ export class Simulation {
 
   private arrive(f: Fish) {
     const to = f.target!
+    if (to === 'Y') {
+      // Reaching an unsealed Y is reaching the goal: the fish leaves the map and Y stays free.
+      this.reserved.delete(to)
+      f.phase = 'arrived'
+      f.cell = 'Y'
+      f.target = undefined
+      this.schedule(f, null, null)
+      this.events.push({ kind: 'arrived', fish: f.id })
+      return
+    }
     f.cell = to
     f.target = undefined
     f.phase = 'inWater'
