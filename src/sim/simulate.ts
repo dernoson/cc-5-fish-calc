@@ -6,9 +6,13 @@ import { Simulation } from './engine'
 /** Ticks simulated past the last input, since stuck fish retry forever. */
 export const DEFAULT_HORIZON = 600
 
-/** Simulates `scenario` until `horizon` ticks after its last input. */
-export function simulate(scenario: Scenario, horizon = DEFAULT_HORIZON): Trace {
-  const sim = Simulation.from(scenario)
+/** Simulates `scenario` until `horizon` ticks after its last input; `ySealed: false` takes Y's 兵 away. */
+export function simulate(
+  scenario: Scenario,
+  horizon = DEFAULT_HORIZON,
+  options: { ySealed?: boolean } = {},
+): Trace {
+  const sim = Simulation.from(scenario, { ySealed: options.ySealed ?? true })
   const end = sim.lastInputTick + horizon
   const frames: Frame[] = []
   for (let t = sim.nextTick(); t !== null && t <= end; t = sim.nextTick()) {

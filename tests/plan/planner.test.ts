@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { plan } from '../../src/plan/planner'
 import { Simulation, runToEnd } from '../../src/sim/engine'
 import { sampleScenario } from '../../src/data/sample-scenario'
+import { solvableSample } from '../fixtures/solvable-sample'
 import type { Interval, Scenario } from '../../src/scenario/scenario'
 
 const scenario = (s: Partial<Scenario>): Scenario => ({
@@ -27,8 +28,8 @@ describe('plan', () => {
     expect(r.added).toEqual([])
   })
 
-  it('plan shall keep all five default fish in, as the simulator confirms.', () => {
-    const r = plan(sampleScenario)
+  it('plan shall keep all five sample fish in, as the simulator confirms.', () => {
+    const r = plan(solvableSample)
     expect(r.ok).toBe(true)
     expect(keepsAllIn(r.scenario)).toBe(true)
   })

@@ -15,14 +15,17 @@ const props = withDefaults(
     trace: Trace
     /** Whether space, R and the arrow, D and A keys drive the replay. */
     keyboard?: boolean
+    /** Whether Y holds its fixed 兵; the replay shows a switch for it. */
+    ySealed?: boolean
   }>(),
-  { keyboard: true },
+  { keyboard: true, ySealed: true },
 )
 
 const emit = defineEmits<{
   'update-action': [ref: ActionRef, change: ActionChange]
   'delete-action': [ref: ActionRef]
   'add-action': [action: NewAction]
+  'update:ySealed': [sealed: boolean]
 }>()
 
 const frames = computed(() => props.trace.frames)
@@ -104,6 +107,18 @@ const frame = computed<Frame>(() => {
             {{ formatTime(maxTick) }}</span
           >
         </p>
+        <div data-tour="y-seal" class="flex flex-col gap-1 text-sm">
+          <label class="flex cursor-pointer items-center gap-2 self-start text-slate-600">
+            <input
+              data-testid="y-sealed"
+              type="checkbox"
+              class="cursor-pointer"
+              :checked="ySealed"
+              @change="emit('update:ySealed', ($event.target as HTMLInputElement).checked)"
+            />
+            Y 已封（Y 上有兵）
+          </label>
+        </div>
         <GridMap :frame="frame" />
         <EnemyTable :enemies="frame.enemies" />
       </div>

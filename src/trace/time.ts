@@ -1,12 +1,26 @@
-/** Showing and reading ticks as `seconds:ticks`, at the game's 30 ticks per second. */
+/** Showing and reading ticks as `seconds:ticks`, the way the game's clock counts them. */
 
-/** Ticks in one second of game time. */
+/** Ticks in an ordinary second of game time. */
 export const TICKS_PER_SECOND = 30
 
-/** `tick` as `seconds:ticks`, e.g. 3285 → `109:15`. */
+/** The seconds that last one tick longer (31 ticks) on the game's clock. */
+export const LONG_SECONDS: readonly number[] = [10]
+
+/** Ticks in second `s` of the game's clock. */
+export function secondLength(s: number): number {
+  return LONG_SECONDS.includes(s) ? TICKS_PER_SECOND + 1 : TICKS_PER_SECOND
+}
+
+/** The first tick of second `s` on the game's clock. */
+export function secondStart(s: number): number {
+  return s * TICKS_PER_SECOND + LONG_SECONDS.filter((l) => l < s).length
+}
+
+/** `tick` as `seconds:ticks` on the game's clock, e.g. 3285 → `109:14`. */
 export function formatTime(tick: number): string {
-  const seconds = Math.floor(tick / TICKS_PER_SECOND)
-  const rest = tick % TICKS_PER_SECOND
+  let seconds = Math.floor(tick / TICKS_PER_SECOND)
+  while (secondStart(seconds) > tick) seconds--
+  const rest = tick - secondStart(seconds)
   return `${seconds}:${String(rest).padStart(2, '0')}`
 }
 
@@ -16,7 +30,8 @@ export function parseTime(text: string): number | null {
   if (/^\d+$/.test(s)) return Number(s)
   const m = /^(\d+):(\d{1,2})$/.exec(s)
   if (!m) return null
+  const seconds = Number(m[1])
   const rest = Number(m[2])
-  if (rest >= TICKS_PER_SECOND) return null
-  return Number(m[1]) * TICKS_PER_SECOND + rest
+  if (rest >= secondLength(seconds)) return null
+  return secondStart(seconds) + rest
 }

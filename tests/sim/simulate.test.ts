@@ -36,8 +36,9 @@ const scenario = (s: Partial<Scenario>): Scenario => ({
 const frameAt = (frames: Frame[], tick: number) => frames.find((f) => f.tick === tick)!
 
 describe('simulate', () => {
-  it('simulate shall reproduce every frame of the hand-derived trace up to F1 leaving the water at t=488.', () => {
-    const before = (f: { tick: number }) => f.tick <= 488
+  it("simulate shall reproduce every frame of the hand-derived trace up to the end of F1's second cycle.", () => {
+    // The hand-derived trace counts every cycle as 120 ticks, so it holds until the third, 121-tick one ends.
+    const before = (f: { tick: number }) => f.tick < 368
     const frames = simulate(handScenario).frames.filter(before)
     expect(frames.map(state)).toEqual(handTrace.frames.filter(before).map(state))
   })
@@ -78,11 +79,11 @@ describe('simulate', () => {
     expect(frameAt(frames, 129).enemies[0]).toMatchObject({ phase: 'inWater', cell: 'B' })
   })
 
-  it('If a 兵 is already on B at the swim check from C, then simulate shall send the fish out of the water onto D.', () => {
+  it('If a 兵 is already on B at the swim check from C, then simulate shall start the fish leaving the water onto D.', () => {
     const { frames } = simulate(
       scenario({ fish: [{ id: 'F1', enterTick: 0 }], placeSoldier: [{ tick: 127, cell: 'B' }] }),
     )
-    expect(frameAt(frames, 128).enemies[0]).toMatchObject({ id: 'F1', phase: 'walking', cell: 'D' })
+    expect(frameAt(frames, 128).enemies[0]).toMatchObject({ id: 'F1', phase: 'exiting', cell: 'D' })
     expect(frameAt(frames, 128).cells.C.mark).toBeNull()
   })
 
@@ -138,8 +139,25 @@ describe('simulate events', () => {
     expect(eventsAt(248)).toEqual([{ kind: 'swimFail', fish: 'F1', cell: 'B' }])
   })
 
-  it('simulate shall record leaving the water with the cell left and the land cell reached.', () => {
-    expect(eventsAt(488)).toEqual([{ kind: 'exit', fish: 'F1', from: 'A', to: 'D' }])
+  it('simulate shall record the start and the end of leaving the water, 20 ticks apart.', () => {
+    expect(eventsAt(489)).toEqual([{ kind: 'exitStart', fish: 'F1', from: 'A', to: 'D' }])
+    expect(eventsAt(509)).toEqual([{ kind: 'exit', fish: 'F1', from: 'A', to: 'D' }])
+  })
+
+  it('When a fish starts leaving the water, simulate shall clear its 魚 at once and hold it on D for 20 ticks.', () => {
+    const frames = simulate(handScenario).frames
+    expect(frameAt(frames, 489).cells.A.mark).toBeNull()
+    expect(frameAt(frames, 489).enemies.find((e) => e.id === 'F1')).toEqual({
+      id: 'F1',
+      phase: 'exiting',
+      cell: 'D',
+      progress: { done: 0, total: 20 },
+    })
+  })
+
+  it('When a fish finishes leaving the water, simulate shall start its walk from the centre of D.', () => {
+    const f1 = frameAt(simulate(handScenario).frames, 509).enemies.find((e) => e.id === 'F1')!
+    expect(f1).toMatchObject({ phase: 'walking', cell: 'D', walk: { start: 509, end: 509 + 75 } })
   })
 
   it('simulate shall record a fish entering the map before what it does at the edge of C.', () => {
@@ -171,8 +189,8 @@ describe('simulate events', () => {
   })
 
   it('simulate shall record the start and the end of entering the water.', () => {
-    expect(eventsAt(513)).toEqual([{ kind: 'enterStart', fish: 'F1', cell: 'A' }])
-    expect(eventsAt(521)).toEqual([{ kind: 'enterDone', fish: 'F1', cell: 'A' }])
+    expect(eventsAt(534)).toEqual([{ kind: 'enterStart', fish: 'F1', cell: 'A' }])
+    expect(eventsAt(542)).toEqual([{ kind: 'enterDone', fish: 'F1', cell: 'A' }])
   })
 })
 
@@ -181,11 +199,12 @@ describe('simulate fish in the water', () => {
     frameAt(simulate(handScenario).frames, tick).enemies.find((e) => e.id === id)!
 
   it('After a failed attempt, simulate shall keep the fish in the water with its count back at 0.', () => {
+    // F1's second attempt fails at 248; its third cycle is the 121-tick one.
     expect(fishAt(248, 'F1')).toEqual({
       id: 'F1',
       phase: 'inWater',
       cell: 'B',
-      progress: { done: 0, total: 120 },
+      progress: { done: 0, total: 121 },
     })
   })
 
@@ -204,28 +223,56 @@ describe('simulate walking', () => {
   const fishAt = (tick: number, id: string) =>
     frameAt(frames, tick).enemies.find((e) => e.id === id)!
 
-  it('When a fish cannot enter C, simulate shall walk it diagonally and judge B, A and Y 36, 71 and 107 ticks later.', () => {
-    expect(frameAt(frames, 556).events).toEqual([{ kind: 'walk', fish: 'F4', cell: 'B' }])
-    expect(frameAt(frames, 591).events).toEqual([{ kind: 'walk', fish: 'F4', cell: 'A' }])
-    expect(frameAt(frames, 627).events).toEqual([{ kind: 'arrived', fish: 'F4' }])
+  it('When a fish cannot enter C, simulate shall walk it through the bend and judge B, A and Y 52, 59 and 111 ticks later.', () => {
+    expect(frameAt(frames, 572).events).toEqual([{ kind: 'walk', fish: 'F4', cell: 'B' }])
+    expect(frameAt(frames, 579).events).toEqual([{ kind: 'walk', fish: 'F4', cell: 'A' }])
+    expect(frameAt(frames, 631).events).toEqual([{ kind: 'arrived', fish: 'F4' }])
   })
 
-  it('When a fish leaves the water onto D and A has a mark, simulate shall walk it onto Y 75 ticks after leaving.', () => {
-    expect(frameAt(frames, 573).events).toEqual([{ kind: 'walk', fish: 'F3', cell: 'A' }])
-    expect(frameAt(frames, 623).events).toEqual([{ kind: 'arrived', fish: 'F3' }])
+  it('simulate shall reproduce the measured walk: F4 starts entering B at 144:26.', () => {
+    const measured = scenario({
+      fish: [
+        { id: 'F1', enterTick: 3320 },
+        { id: 'F2', enterTick: 3504 },
+        { id: 'F3', enterTick: 4265 },
+        { id: 'F4', enterTick: 4295 },
+      ],
+    })
+    const frames = simulate(measured, DEFAULT_HORIZON, { ySealed: false }).frames
+    const start = frames.find((f) =>
+      f.events.some((e) => e.kind === 'enterStart' && e.fish === 'F4'),
+    )!
+    expect(start.tick).toBe(4347)
+    expect(start.events).toContainEqual({ kind: 'enterStart', fish: 'F4', cell: 'B' })
+  })
+
+  it('When a fish leaves the water onto D and A has a mark, simulate shall walk it onto Y 75 ticks after it finishes leaving.', () => {
+    // F3 starts leaving C at 548 and finishes at 568.
+    expect(frameAt(frames, 593).events).toEqual([{ kind: 'walk', fish: 'F3', cell: 'A' }])
+    expect(frameAt(frames, 643).events).toEqual([{ kind: 'arrived', fish: 'F3' }])
   })
 
   it("While a fish walks from C, simulate shall report its path from C's right edge to A's top edge.", () => {
     const walk = fishAt(520, 'F4').walk!
-    expect(walk.from).toEqual([2, 1.5])
-    expect(walk.to).toEqual([0.5, 0])
+    expect(walk.points).toEqual([
+      [2, 1.5],
+      [1.035, 0.965],
+      [0.5, 0],
+    ])
     expect(walk.start).toBe(520)
-    expect(walk.end).toBeCloseTo(520 + 1.5 * Math.SQRT2 * 50)
+    expect(walk.end).toBeCloseTo(520 + (Math.hypot(0.965, 0.535) + Math.hypot(0.535, 0.965)) * 50)
   })
 
   it('While a fish walks after leaving the water, simulate shall report its path straight up from the centre of D.', () => {
-    const walk = fishAt(548, 'F3').walk!
-    expect(walk).toEqual({ from: [0.5, 1.5], to: [0.5, 0], start: 548, end: 548 + 75 })
+    const walk = fishAt(568, 'F3').walk!
+    expect(walk).toEqual({
+      points: [
+        [0.5, 1.5],
+        [0.5, 0],
+      ],
+      start: 568,
+      end: 568 + 75,
+    })
   })
 
   it('simulate shall report no path for a fish that is not walking.', () => {
@@ -240,29 +287,29 @@ describe('simulate fish acting in the same tick', () => {
   const contested = (order: 'entry' | 'reversed') => {
     const fish = [
       { id: 'F1', enterTick: 0 },
-      { id: 'F2', enterTick: 240 },
+      { id: 'F2', enterTick: 241 },
     ]
     return simulate(scenario({ fish: order === 'entry' ? fish : [...fish].reverse() })).frames
   }
 
   it('When two fish swim to the same empty cell in one tick, simulate shall give it to the fish that entered first.', () => {
     const frames = contested('entry')
-    expect(fishAt(frames, 368, 'F1')).toMatchObject({ phase: 'swimming', target: 'B' })
-    expect(fishAt(frames, 368, 'F2')).toMatchObject({ phase: 'walking', cell: 'D' })
-    expect(frameAt(frames, 369).cells.B.mark).toBe('fish')
+    expect(fishAt(frames, 369, 'F1')).toMatchObject({ phase: 'swimming', target: 'B' })
+    expect(fishAt(frames, 369, 'F2')).toMatchObject({ phase: 'exiting', cell: 'D' })
+    expect(frameAt(frames, 370).cells.B.mark).toBe('fish')
   })
 
   it('simulate shall order fish acting in one tick by when they entered, not by their order in the input.', () => {
     const frames = contested('reversed')
-    expect(fishAt(frames, 368, 'F1')).toMatchObject({ phase: 'swimming', target: 'B' })
-    expect(fishAt(frames, 368, 'F2')).toMatchObject({ phase: 'walking', cell: 'D' })
+    expect(fishAt(frames, 369, 'F1')).toMatchObject({ phase: 'swimming', target: 'B' })
+    expect(fishAt(frames, 369, 'F2')).toMatchObject({ phase: 'exiting', cell: 'D' })
   })
 
   it('When a walking fish reaches a cell another fish is swimming to in that tick, simulate shall walk it on instead of entering.', () => {
     const frames = simulate(
       scenario({
         fish: [
-          { id: 'F2', enterTick: 92 },
+          { id: 'F2', enterTick: 76 },
           { id: 'F1', enterTick: 0 },
         ],
       }),
@@ -277,5 +324,90 @@ describe('simulate fish acting in the same tick', () => {
       scenario({ fish: [{ id: 'F1', enterTick: 0 }], placeSoldier: [{ tick: 128, cell: 'B' }] }),
     )
     expect(frameAt(frames, 128).cells.B.mark).toBe('soldier')
+  })
+})
+
+describe('simulate attempt cycles', () => {
+  const lone = (extra: Partial<Scenario> = {}) =>
+    simulate(scenario({ fish: [{ id: 'F1', enterTick: 0 }], ...extra }), 2000).frames
+
+  it('After entering the water, simulate shall attempt after 120, 240 and 361 ticks, then every 120.', () => {
+    // A lone fish in C swims C -> B -> A -> B -> A ...; entry done at t=8.
+    const attempts = lone()
+      .filter((f) => f.events.some((e) => e.kind === 'swimOk'))
+      .map((f) => f.tick)
+    expect(attempts.slice(0, 5)).toEqual([128, 248, 369, 489, 609])
+  })
+
+  it('While in its third cycle, simulate shall count the fish up to 121.', () => {
+    const f = lone().find((fr) => fr.tick === 249)!
+    expect(f.enemies[0]!.progress).toEqual({ done: 1, total: 121 })
+  })
+
+  it('When a fish enters the water again, simulate shall count its cycles from the first again.', () => {
+    // The lone fish is in A at 609 with a 兵 on B, so it leaves the water; it is back in A at 662.
+    const frames = lone({
+      placeSoldier: [{ tick: 600, cell: 'B' }],
+      removeSoldier: [{ tick: 650, cell: 'B' }],
+    })
+    const acts = frames
+      .filter((fr) => fr.events.some((e) => e.kind === 'swimOk' || e.kind === 'exit'))
+      .map((fr) => fr.tick)
+    expect(
+      frames.find((fr) => fr.events.some((e) => e.kind === 'enterDone' && e.cell === 'A'))?.tick,
+    ).toBe(662)
+    expect(acts.filter((t) => t > 662).slice(0, 3)).toEqual([782, 902, 1023])
+  })
+})
+
+describe('simulate with Y unsealed', () => {
+  const lone = (ySealed: boolean) =>
+    simulate(scenario({ fish: [{ id: 'F1', enterTick: 0 }] }), 600, { ySealed }).frames
+
+  it('While Y is sealed, simulate shall keep a fish in A from swimming to Y.', () => {
+    expect(frameAt(lone(true), 369).events).toContainEqual({
+      kind: 'swimOk',
+      fish: 'F1',
+      from: 'A',
+      to: 'B',
+    })
+  })
+
+  it('While Y is unsealed, simulate shall let a fish in A swim to Y before any other cell.', () => {
+    expect(frameAt(lone(false), 369).events).toEqual([
+      { kind: 'swimOk', fish: 'F1', from: 'A', to: 'Y' },
+    ])
+  })
+
+  it('When a fish swims into an unsealed Y, simulate shall count it as arrived the next tick and leave Y unmarked.', () => {
+    const f = frameAt(lone(false), 370)
+    expect(f.events).toEqual([{ kind: 'arrived', fish: 'F1' }])
+    expect(f.enemies[0]).toEqual({ id: 'F1', phase: 'arrived', cell: 'Y' })
+    expect(f.cells.Y.mark).toBeNull()
+    expect(f.cells.A.mark).toBeNull()
+  })
+
+  it('While Y is unsealed, simulate shall show Y with no 兵 from the start.', () => {
+    expect(lone(false)[0]!.cells.Y.mark).toBeNull()
+    expect(lone(true)[0]!.cells.Y.mark).toBe('soldier')
+  })
+
+  it('While Y is unsealed, simulate shall still count a fish walking onto Y as arrived.', () => {
+    // A and B hold 兵 and F1 holds C, so F2 walks the whole entry path to Y's edge.
+    const frames = simulate(
+      scenario({
+        fish: [
+          { id: 'F1', enterTick: 0 },
+          { id: 'F2', enterTick: 10 },
+        ],
+        placeSoldier: [
+          { tick: 0, cell: 'A' },
+          { tick: 0, cell: 'B' },
+        ],
+      }),
+      600,
+      { ySealed: false },
+    ).frames
+    expect(frameAt(frames, 121).events).toContainEqual({ kind: 'arrived', fish: 'F2' })
   })
 })

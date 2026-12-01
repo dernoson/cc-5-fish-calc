@@ -44,3 +44,19 @@ describe('App tour', () => {
     w.unmount()
   })
 })
+
+describe('App Y seal switch', () => {
+  it('App shall open with Y sealed.', () => {
+    const w = mount(App)
+    expect((w.get('[data-testid="y-sealed"]').element as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('When the Y switch is turned off, App shall replay with fish in A swimming to Y.', async () => {
+    const w = mount(App)
+    const swimsToY = () =>
+      w.findAll('[data-testid="event"]').filter((r) => r.text().includes('-> Y)')).length
+    expect(swimsToY()).toBe(0)
+    await w.get('[data-testid="y-sealed"]').setValue(false)
+    expect(swimsToY()).toBeGreaterThan(0)
+  })
+})

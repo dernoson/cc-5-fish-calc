@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import PlannerControl from '../../src/components/PlannerControl.vue'
 import { sampleScenario } from '../../src/data/sample-scenario'
+import { solvableSample } from '../fixtures/solvable-sample'
 import type { Scenario } from '../../src/scenario/scenario'
 
 const settle = async () => {
@@ -11,15 +12,15 @@ const settle = async () => {
 
 describe('PlannerControl', () => {
   it('When the plan button is clicked and a plan exists, PlannerControl shall emit the planned scenario and say how many actions it added.', async () => {
-    const w = mount(PlannerControl, { props: { scenario: sampleScenario } })
+    const w = mount(PlannerControl, { props: { scenario: solvableSample } })
     await w.get('[data-testid="plan"]').trigger('click')
     await settle()
     const emitted = w.emitted('update:scenario')![0]![0] as Scenario
     const added =
       emitted.placeSoldier.length +
       emitted.removeSoldier.length -
-      sampleScenario.placeSoldier.length -
-      sampleScenario.removeSoldier.length
+      solvableSample.placeSoldier.length -
+      solvableSample.removeSoldier.length
     expect(added).toBeGreaterThan(0)
     expect(w.get('[data-testid="plan-status"]').text()).toContain(`${added}`)
   })

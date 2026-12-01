@@ -3,6 +3,7 @@
  * from any tick; also runs a scenario to its first escape or until its state starts repeating.
  */
 import { isWater, moveOrder } from '../trace/map'
+import { distanceTo, pathLength, type Point } from '../trace/polyline'
 import type {
   CellId,
   CellState,
@@ -15,49 +16,79 @@ import type {
 import type { PlayerCell, Scenario } from '../scenario/scenario'
 
 const ENTER_TICKS = 8
+/** Ticks from deciding to leave the water to starting the walk from D. */
+const EXIT_TICKS = 20
 export const ATTEMPT_TICKS = 120
+
+/** Ticks of attempt cycle `k` (1-based) since the fish last entered the water: the third is one tick longer. */
+export const cycleTicks = (k: number) => (k === 3 ? ATTEMPT_TICKS + 1 : ATTEMPT_TICKS)
+
+/** The first attempt at or past `t`, stepping cycle by cycle from cycle `cycle` ending at `next`. */
+function attemptFrom(cycle: number, next: number, t: number) {
+  while (next < t) next += cycleTicks(++cycle)
+  return { cycle, next }
+}
 /** Ticks to walk one cell's length: 0.6 cells a second at 30 ticks a second. */
 const WALK_TICKS = 50
 
-/** A straight walk in cell units (A's top-left corner at the origin) and the cell edges it crosses. */
+/** A walk's path in cell units (A's top-left corner at the origin) and the cell edges it crosses. */
 interface WalkPath {
   name: string
-  from: [number, number]
-  to: [number, number]
-  /** Each cell entered on the way, with the distance from `from` to its edge. */
+  /** The polyline the fish follows, from where it starts walking. */
+  points: Point[]
+  /** Each cell entered on the way, with the distance along `points` to its edge. */
   crossings: [CellId, number][]
 }
 
-/** From C's right edge to A's top edge: crosses into B, A and Y at edge midpoints. */
-const ENTRY_WALK: WalkPath = {
-  name: 'entry',
-  from: [2, 1.5],
-  to: [0.5, 0],
-  crossings: [
-    ['B', 0.5 * Math.SQRT2],
-    ['A', Math.SQRT2],
-    ['Y', 1.5 * Math.SQRT2],
-  ],
+/** `points` with the distance along it to each edge, given as the cell entered and the line crossed. */
+function walkPath(name: string, points: Point[], edges: [CellId, 0 | 1, number][]): WalkPath {
+  return {
+    name,
+    points,
+    crossings: edges.map(([cell, axis, value]) => [cell, distanceTo(points, axis, value)!]),
+  }
 }
+
+/**
+ * From C's right edge to A's top edge, bending on B's diagonal just past the corner where the four
+ * cells meet; the bend is placed so the walk enters B 52 ticks after it starts, as measured.
+ */
+const ENTRY_WALK = walkPath(
+  'entry',
+  [
+    [2, 1.5],
+    [1.035, 0.965],
+    [0.5, 0],
+  ],
+  [
+    ['B', 1, 1],
+    ['A', 0, 1],
+    ['Y', 1, 0],
+  ],
+)
 
 /** From the centre of D, where a fish lands on leaving the water, straight up to A's top edge. */
-const EXIT_WALK: WalkPath = {
-  name: 'exit',
-  from: [0.5, 1.5],
-  to: [0.5, 0],
-  crossings: [
-    ['A', 0.5],
-    ['Y', 1.5],
+const EXIT_WALK = walkPath(
+  'exit',
+  [
+    [0.5, 1.5],
+    [0.5, 0],
   ],
-}
-
-const lengthOf = (p: WalkPath) => Math.hypot(p.to[0] - p.from[0], p.to[1] - p.from[1])
+  [
+    ['A', 1, 1],
+    ['Y', 1, 0],
+  ],
+)
 
 /** The first whole tick at or past a crossing `distance` cells along a walk. */
 const crossingTicks = (distance: number) => Math.ceil(distance * WALK_TICKS - 1e-9)
 
 type Action =
-  { kind: 'edge'; cell: CellId } | { kind: 'entered' } | { kind: 'arrive' } | { kind: 'attempt' }
+  | { kind: 'edge'; cell: CellId }
+  | { kind: 'entered' }
+  | { kind: 'arrive' }
+  | { kind: 'attempt' }
+  | { kind: 'exited'; from: WaterCellId }
 
 interface Fish {
   id: string
@@ -67,8 +98,12 @@ interface Fish {
   target?: WaterCellId
   /** Tick of the next swim attempt while in the water; kept through a swim. */
   nextAttempt: number
+  /** Which attempt cycle, counted from 1 at each entry into the water, ends at `nextAttempt`. */
+  cycle: number
   /** Tick the fish started entering the water, while `entering`. */
   enteringSince: number
+  /** Tick the fish started leaving the water, while `exiting`. */
+  exitingSince: number
   /** The walk under way, its start tick, and the next crossing to reach. */
   walk?: { path: WalkPath; start: number; next: number }
   due: number | null
@@ -144,13 +179,15 @@ export class Simulation {
 
   /**
    * A simulation at its start, before any tick. With `lazyStuck` the outcome is the same, but a stuck
-   * fish's repeated failing attempts are neither processed nor reported.
+   * fish's repeated failing attempts are neither processed nor reported. With `ySealed: false`, Y
+   * starts without its fixed 兵, so a fish in A can swim there; it arrives when it reaches Y.
    */
   static from(
     scenario: Scenario,
-    options: { recordDecisions?: boolean; lazyStuck?: boolean } = {},
+    options: { recordDecisions?: boolean; lazyStuck?: boolean; ySealed?: boolean } = {},
   ): Simulation {
     const sim = new Simulation()
+    if (options.ySealed === false) sim.marks.Y = null
     sim.recordDecisions = options.recordDecisions ?? false
     sim.lazyStuck = options.lazyStuck ?? false
     sim.fish = scenario.fish.map((f) => ({
@@ -159,7 +196,9 @@ export class Simulation {
       phase: 'pending',
       cell: null,
       nextAttempt: 0,
+      cycle: 0,
       enteringSince: 0,
+      exitingSince: 0,
       due: f.enterTick,
       action: { kind: 'edge', cell: 'C' },
     }))
@@ -237,6 +276,7 @@ export class Simulation {
       if (action.kind === 'edge') this.atEdge(f, t, action.cell)
       else if (action.kind === 'entered') this.entered(f, t)
       else if (action.kind === 'arrive') this.arrive(f)
+      else if (action.kind === 'exited') this.exited(f, t, action.from)
       else this.attempt(f, t)
     }
     if (this.inputTicks[this.nextInput] === t) {
@@ -265,14 +305,17 @@ export class Simulation {
       const e: EnemyState = { id: f.id, phase: f.phase, cell: f.cell }
       if (f.phase === 'swimming' && f.target) e.target = f.target
       if (f.phase === 'entering') e.progress = { done: t - f.enteringSince, total: ENTER_TICKS }
+      if (f.phase === 'exiting') e.progress = { done: t - f.exitingSince, total: EXIT_TICKS }
       if (f.phase === 'walking' && f.walk) {
         const { path, start } = f.walk
-        e.walk = { from: path.from, to: path.to, start, end: start + lengthOf(path) * WALK_TICKS }
+        e.walk = { points: path.points, start, end: start + pathLength(path.points) * WALK_TICKS }
       }
       if (f.phase === 'inWater') {
-        const since = t - (f.nextAttempt - ATTEMPT_TICKS)
-        const done = f.dormant ? ((since % ATTEMPT_TICKS) + ATTEMPT_TICKS) % ATTEMPT_TICKS : since
-        e.progress = { done, total: ATTEMPT_TICKS }
+        const { cycle, next } = f.dormant
+          ? attemptFrom(f.cycle, f.nextAttempt, t + 1)
+          : { cycle: f.cycle, next: f.nextAttempt }
+        const total = cycleTicks(cycle)
+        e.progress = { done: t - (next - total), total }
       }
       return e
     })
@@ -297,16 +340,26 @@ export class Simulation {
           rel(f.due),
           a ? (a.kind === 'edge' ? `edge${a.cell}` : a.kind) : '',
           f.dormant
-            ? `z${(((f.nextAttempt - t) % ATTEMPT_TICKS) + ATTEMPT_TICKS) % ATTEMPT_TICKS}`
+            ? `z${this.dormantClock(f)}`
             : f.phase === 'inWater' || f.phase === 'swimming'
-              ? rel(f.nextAttempt)
+              ? `${rel(f.nextAttempt)}c${Math.min(f.cycle, 4)}`
               : '',
-          f.phase === 'entering' ? rel(f.enteringSince) : '',
+          f.phase === 'entering'
+            ? rel(f.enteringSince)
+            : f.phase === 'exiting'
+              ? rel(f.exitingSince)
+              : '',
           f.walk ? `${f.walk.path.name}${f.walk.next}@${rel(f.walk.start)}` : '',
         ].join(','),
       )
     }
     return parts.join('|')
+  }
+
+  /** A dormant fish's attempt clock from now: its next attempt tick, relative, and its cycle (4 and on alike). */
+  private dormantClock(f: Fish): string {
+    const { cycle, next } = attemptFrom(f.cycle, f.nextAttempt, this.tick)
+    return `${next - this.tick}c${Math.min(cycle, 4)}`
   }
 
   private entry(tick: number): TickInputs {
@@ -390,10 +443,10 @@ export class Simulation {
     if (!this.lazyStuck) return
     this.fish.forEach((f, fi) => {
       if (!f.dormant || f.cell !== cell) return
-      const k = Math.max(0, Math.ceil((t - f.nextAttempt) / ATTEMPT_TICKS))
-      let due = f.nextAttempt + k * ATTEMPT_TICKS
+      let { cycle, next: due } = attemptFrom(f.cycle, f.nextAttempt, t)
       // Due now but already passed over this tick: it would have failed before the 魚 appeared.
-      if (due === t && this.orderPos[fi]! <= this.stepIndex) due += ATTEMPT_TICKS
+      if (due === t && this.orderPos[fi]! <= this.stepIndex) due += cycleTicks(++cycle)
+      f.cycle = cycle
       f.nextAttempt = due
       f.dormant = false
       this.schedule(f, due, { kind: 'attempt' })
@@ -405,7 +458,8 @@ export class Simulation {
     this.marks[cell] = 'fish'
     this.wake(cell, t)
     f.phase = 'inWater'
-    f.nextAttempt = t + ATTEMPT_TICKS
+    f.cycle = 1
+    f.nextAttempt = t + cycleTicks(1)
     this.schedule(f, f.nextAttempt, { kind: 'attempt' })
     this.events.push({ kind: 'enterDone', fish: f.id, cell })
   }
@@ -413,7 +467,8 @@ export class Simulation {
   private attempt(f: Fish, t: number) {
     const cell = f.cell as WaterCellId
     this.decide(f, t, 'attempt', cell, this.marks[cell] !== 'fish')
-    f.nextAttempt = t + ATTEMPT_TICKS
+    f.cycle++
+    f.nextAttempt = t + cycleTicks(f.cycle)
     if (this.marks[cell] === 'fish') {
       for (const next of moveOrder(cell)) {
         if (isWater(next)) {
@@ -426,13 +481,13 @@ export class Simulation {
           this.events.push({ kind: 'swimOk', fish: f.id, from: cell, to: next })
           return
         }
-        // The only land cell is D, so every exit lands at D's centre.
+        // The only land cell is D, so every exit lands at D's centre, where the fish waits to walk.
         this.marks[cell] = null
-        f.phase = 'walking'
+        f.phase = 'exiting'
         f.cell = next
-        f.walk = { path: EXIT_WALK, start: t, next: 0 }
-        this.walkOn(f)
-        this.events.push({ kind: 'exit', fish: f.id, from: cell, to: next })
+        f.exitingSince = t
+        this.schedule(f, t + EXIT_TICKS, { kind: 'exited', from: cell })
+        this.events.push({ kind: 'exitStart', fish: f.id, from: cell, to: next })
         return
       }
     }
@@ -446,8 +501,25 @@ export class Simulation {
     this.events.push({ kind: 'swimFail', fish: f.id, cell })
   }
 
+  private exited(f: Fish, t: number, from: WaterCellId) {
+    f.phase = 'walking'
+    f.walk = { path: EXIT_WALK, start: t, next: 0 }
+    this.walkOn(f)
+    this.events.push({ kind: 'exit', fish: f.id, from, to: f.cell! })
+  }
+
   private arrive(f: Fish) {
     const to = f.target!
+    if (to === 'Y') {
+      // Reaching an unsealed Y is reaching the goal: the fish leaves the map and Y stays free.
+      this.reserved.delete(to)
+      f.phase = 'arrived'
+      f.cell = 'Y'
+      f.target = undefined
+      this.schedule(f, null, null)
+      this.events.push({ kind: 'arrived', fish: f.id })
+      return
+    }
     f.cell = to
     f.target = undefined
     f.phase = 'inWater'

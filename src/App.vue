@@ -17,7 +17,9 @@ const scenario = ref<Scenario>(sampleScenario)
 /** Bumped on every import so the replay starts again from the first frame. */
 const runId = ref(0)
 const touring = ref(false)
-const trace = computed(() => simulate(scenario.value))
+/** Whether Y holds its fixed 兵; a page-only switch for viewing, never saved or planned with. */
+const ySealed = ref(true)
+const trace = computed(() => simulate(scenario.value, undefined, { ySealed: ySealed.value }))
 
 /** Undo history of the edits made in the event list and the limit panel. */
 const history = new History<Scenario>(sampleScenario)
@@ -74,6 +76,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     </header>
     <TraceViewer
       :key="runId"
+      v-model:y-sealed="ySealed"
       :trace="trace"
       :keyboard="!touring"
       @update-action="(r, c) => edit(updateAction(scenario, r, c))"

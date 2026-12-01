@@ -28,15 +28,15 @@ describe('keyboard shortcuts', SLOW, () => {
   it('When the right arrow or D is pressed, the page shall move forward one tick.', async () => {
     app()
     await key('ArrowRight')
-    expect(tick()).toBe('109:16')
+    expect(tick()).toBe('109:15')
     await key('d')
-    expect(tick()).toBe('109:17')
+    expect(tick()).toBe('109:16')
   })
 
   it('When W is pressed, the page shall not move the replay.', async () => {
     app()
     await key('w')
-    expect(tick()).toBe('109:15')
+    expect(tick()).toBe('109:14')
   })
 
   it('When R is pressed, the page shall stop playing and go back to the first tick.', async () => {
@@ -44,7 +44,7 @@ describe('keyboard shortcuts', SLOW, () => {
     await key('ArrowRight')
     await key(' ')
     await key('r')
-    expect(tick()).toBe('109:15')
+    expect(tick()).toBe('109:14')
     expect(w!.get('[data-testid="play"]').attributes('aria-label')).toBe('播放')
   })
 
@@ -53,9 +53,9 @@ describe('keyboard shortcuts', SLOW, () => {
     await key('ArrowRight')
     await key('ArrowRight')
     await key('ArrowLeft')
-    expect(tick()).toBe('109:16')
-    await key('a')
     expect(tick()).toBe('109:15')
+    await key('a')
+    expect(tick()).toBe('109:14')
   })
 
   it('When space is pressed, the page shall start or stop playing.', async () => {
@@ -72,14 +72,14 @@ describe('keyboard shortcuts', SLOW, () => {
     input.focus()
     await key('ArrowRight', {}, input)
     await key('d', {}, input)
-    expect(tick()).toBe('109:15')
+    expect(tick()).toBe('109:14')
   })
 
   it('While the tutorial is open, the page shall not move the replay on arrow keys.', async () => {
     app()
     await w!.get('[data-testid="tour-start"]').trigger('click')
     await key('ArrowRight')
-    expect(tick()).toBe('109:15')
+    expect(tick()).toBe('109:14')
   })
 })
 
@@ -106,7 +106,9 @@ describe('undo and redo', SLOW, () => {
 
   it('After an auto plan, undo shall not take the plan back.', async () => {
     app()
-    await w!.findAll('[data-testid="limit-delete"]')[0]!.trigger('click')
+    // An edit before the plan, so undo has something to go back to: delete the 6500–7000 禁止下兵,
+    // without which the planner finds a plan for the sample.
+    await w!.findAll('[data-testid="limit-delete"]')[1]!.trigger('click')
     await w!.get('[data-testid="plan"]').trigger('click')
     await new Promise((r) => setTimeout(r, 0))
     await new Promise((r) => setTimeout(r, 50))
