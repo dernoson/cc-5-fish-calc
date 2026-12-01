@@ -86,7 +86,6 @@ issue https://github.com/dernoson/cc-5-fish-calc/issues/17 配發本 plan 的號
 
 - H1 · 2026-12-01 落地 —— `cycle`／`cycleTicks`、重新入水重新計輪、延遲喚醒依輪長推算 → O4
 
-
 ### 3 時鐘換算的長秒
 
 - **state:** 完成
@@ -97,7 +96,6 @@ issue https://github.com/dernoson/cc-5-fish-calc/issues/17 配發本 plan 的號
 **沿革**
 
 - H1 · 2026-12-01 落地 —— `LONG_SECONDS`、`secondStart`、`secondLength` → O4
-
 
 ### 4 教學與 README 的時間說明
 
