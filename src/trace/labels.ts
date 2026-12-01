@@ -7,6 +7,7 @@ export const PHASE_LABEL: Record<EnemyPhase, string> = {
   entering: '入水中',
   inWater: '水中',
   swimming: '游動中',
+  exiting: '出水中',
   arrived: '抵達目的地',
 }
 

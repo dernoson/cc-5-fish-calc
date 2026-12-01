@@ -12,6 +12,8 @@ export function formatEvent(event: TraceEvent): string | null {
       return `${event.fish} (${event.cell}) 嘗試游動失敗`
     case 'swimOk':
       return `${event.fish} (${event.from} -> ${event.to}) 游動成功`
+    case 'exitStart':
+      return `${event.fish} (${event.from} -> ${event.to}) 出水開始`
     case 'exit':
       return `${event.fish} (${event.from} -> ${event.to}) 出水完成`
     case 'place':

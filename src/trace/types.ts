@@ -22,7 +22,8 @@ export interface CellState {
 }
 
 /** What a fish is doing at one tick. */
-export type EnemyPhase = 'pending' | 'walking' | 'entering' | 'inWater' | 'swimming' | 'arrived'
+export type EnemyPhase =
+  'pending' | 'walking' | 'entering' | 'inWater' | 'swimming' | 'exiting' | 'arrived'
 
 /** One fish at one tick. */
 export interface EnemyState {
@@ -50,7 +51,7 @@ export type TraceEvent =
   /** A fish starts or finishes entering the water, fails a swim attempt, or walks onto a cell. */
   | { kind: 'enterStart' | 'enterDone' | 'swimFail' | 'walk'; fish: string; cell: CellId }
   /** A swim check passes, or a fish leaves the water onto land. */
-  | { kind: 'swimOk' | 'exit'; fish: string; from: CellId; to: CellId }
+  | { kind: 'swimOk' | 'exitStart' | 'exit'; fish: string; from: CellId; to: CellId }
   /** A swimming fish reaches its target; `marked` is false when another mark got there first. */
   | { kind: 'swimArrive'; fish: string; cell: CellId; marked: boolean }
   /** A fish reaches the edge of C, or reaches Y: a failure. */
