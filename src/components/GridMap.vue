@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { enemiesIn } from '../trace/derive'
 import { MARK_LABEL, PHASE_LABEL } from '../trace/labels'
 import { CELL_INFO, isWater } from '../trace/map'
+import { pathLength, pointAt } from '../trace/polyline'
 import type { CellId, EnemyState, Frame, MarkKind } from '../trace/types'
 
 const props = defineProps<{ frame: Frame }>()
@@ -50,14 +51,14 @@ const round = (n: number) => Number(n.toFixed(4))
 const walks = computed(() =>
   props.frame.enemies.flatMap((e) => {
     if (e.phase !== 'walking' || !e.walk) return []
-    const { from, to, start, end } = e.walk
+    const { points, start, end } = e.walk
     const f = Math.min(1, Math.max(0, (props.frame.tick - start) / (end - start)))
+    const [x, y] = pointAt(points, f * pathLength(points))
     return [
       {
         id: e.id,
-        from,
-        to,
-        at: [round(from[0] + (to[0] - from[0]) * f), round(from[1] + (to[1] - from[1]) * f)],
+        points: points.map(([px, py]) => `${px},${py}`).join(' '),
+        at: [round(x), round(y)],
       },
     ]
   }),
@@ -73,7 +74,7 @@ function enemyDetail(e: EnemyState): string {
 <template>
   <div
     data-tour="map"
-    class="relative grid grid-cols-[repeat(2,minmax(0,10rem))] grid-rows-[repeat(2,10rem)] overflow-hidden rounded-lg border border-slate-300"
+    class="relative grid w-full max-w-80 grid-cols-[repeat(2,minmax(0,10rem))] grid-rows-[repeat(2,10rem)] overflow-hidden rounded-lg border border-slate-300"
   >
     <section
       v-for="cell in cells"
@@ -115,12 +116,10 @@ function enemyDetail(e: EnemyState): string {
       aria-hidden="true"
     >
       <g v-for="w in walks" :key="w.id">
-        <line
+        <polyline
           data-testid="walk-path"
-          :x1="w.from[0]"
-          :y1="w.from[1]"
-          :x2="w.to[0]"
-          :y2="w.to[1]"
+          :points="w.points"
+          fill="none"
           stroke="#334155"
           stroke-width="0.015"
           stroke-dasharray="0.05 0.04"

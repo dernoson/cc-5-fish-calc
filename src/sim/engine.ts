@@ -3,6 +3,7 @@
  * from any tick; also runs a scenario to its first escape or until its state starts repeating.
  */
 import { isWater, moveOrder } from '../trace/map'
+import { distanceTo, pathLength, type Point } from '../trace/polyline'
 import type {
   CellId,
   CellState,
@@ -28,39 +29,54 @@ function attemptFrom(cycle: number, next: number, t: number) {
 /** Ticks to walk one cell's length: 0.6 cells a second at 30 ticks a second. */
 const WALK_TICKS = 50
 
-/** A straight walk in cell units (A's top-left corner at the origin) and the cell edges it crosses. */
+/** A walk's path in cell units (A's top-left corner at the origin) and the cell edges it crosses. */
 interface WalkPath {
   name: string
-  from: [number, number]
-  to: [number, number]
-  /** Each cell entered on the way, with the distance from `from` to its edge. */
+  /** The polyline the fish follows, from where it starts walking. */
+  points: Point[]
+  /** Each cell entered on the way, with the distance along `points` to its edge. */
   crossings: [CellId, number][]
 }
 
-/** From C's right edge to A's top edge: crosses into B, A and Y at edge midpoints. */
-const ENTRY_WALK: WalkPath = {
-  name: 'entry',
-  from: [2, 1.5],
-  to: [0.5, 0],
-  crossings: [
-    ['B', 0.5 * Math.SQRT2],
-    ['A', Math.SQRT2],
-    ['Y', 1.5 * Math.SQRT2],
-  ],
+/** `points` with the distance along it to each edge, given as the cell entered and the line crossed. */
+function walkPath(name: string, points: Point[], edges: [CellId, 0 | 1, number][]): WalkPath {
+  return {
+    name,
+    points,
+    crossings: edges.map(([cell, axis, value]) => [cell, distanceTo(points, axis, value)!]),
+  }
 }
+
+/**
+ * From C's right edge to A's top edge, bending on B's diagonal just past the corner where the four
+ * cells meet; the bend is placed so the walk enters B 52 ticks after it starts, as measured.
+ */
+const ENTRY_WALK = walkPath(
+  'entry',
+  [
+    [2, 1.5],
+    [1.035, 0.965],
+    [0.5, 0],
+  ],
+  [
+    ['B', 1, 1],
+    ['A', 0, 1],
+    ['Y', 1, 0],
+  ],
+)
 
 /** From the centre of D, where a fish lands on leaving the water, straight up to A's top edge. */
-const EXIT_WALK: WalkPath = {
-  name: 'exit',
-  from: [0.5, 1.5],
-  to: [0.5, 0],
-  crossings: [
-    ['A', 0.5],
-    ['Y', 1.5],
+const EXIT_WALK = walkPath(
+  'exit',
+  [
+    [0.5, 1.5],
+    [0.5, 0],
   ],
-}
-
-const lengthOf = (p: WalkPath) => Math.hypot(p.to[0] - p.from[0], p.to[1] - p.from[1])
+  [
+    ['A', 1, 1],
+    ['Y', 1, 0],
+  ],
+)
 
 /** The first whole tick at or past a crossing `distance` cells along a walk. */
 const crossingTicks = (distance: number) => Math.ceil(distance * WALK_TICKS - 1e-9)
@@ -281,7 +297,7 @@ export class Simulation {
       if (f.phase === 'entering') e.progress = { done: t - f.enteringSince, total: ENTER_TICKS }
       if (f.phase === 'walking' && f.walk) {
         const { path, start } = f.walk
-        e.walk = { from: path.from, to: path.to, start, end: start + lengthOf(path) * WALK_TICKS }
+        e.walk = { points: path.points, start, end: start + pathLength(path.points) * WALK_TICKS }
       }
       if (f.phase === 'inWater') {
         const { cycle, next } = f.dormant

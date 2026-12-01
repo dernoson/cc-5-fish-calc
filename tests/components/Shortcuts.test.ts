@@ -106,7 +106,8 @@ describe('undo and redo', SLOW, () => {
 
   it('After an auto plan, undo shall not take the plan back.', async () => {
     app()
-    await w!.findAll('[data-testid="limit-delete"]')[0]!.trigger('click')
+    // An edit before the plan, so undo has something to go back to: delete the 禁止抽兵 limit.
+    await w!.findAll('[data-testid="limit-delete"]').at(-1)!.trigger('click')
     await w!.get('[data-testid="plan"]').trigger('click')
     await new Promise((r) => setTimeout(r, 0))
     await new Promise((r) => setTimeout(r, 50))
