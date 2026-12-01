@@ -58,6 +58,5 @@ describe('App Y seal switch', () => {
     expect(swimsToY()).toBe(0)
     await w.get('[data-testid="y-sealed"]').setValue(false)
     expect(swimsToY()).toBeGreaterThan(0)
-    expect(w.get('[data-testid="y-unsealed-note"]').text()).toContain('自動規劃')
   })
 })

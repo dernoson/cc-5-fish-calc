@@ -118,14 +118,6 @@ const frame = computed<Frame>(() => {
             />
             Y 已封（Y 上有兵）
           </label>
-          <p
-            v-if="!ySealed"
-            data-testid="y-unsealed-note"
-            class="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800"
-          >
-            檢視用：Y 沒封時，A 中的魚會優先游向 Y，游到就算抵達。這個開關不會存進
-            JSON，自動規劃仍以 Y 封住計算。
-          </p>
         </div>
         <GridMap :frame="frame" />
         <EnemyTable :enemies="frame.enemies" />
