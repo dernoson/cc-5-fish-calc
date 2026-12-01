@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { eventTone, isTrap } from '../../src/trace/events'
+import { eventTone, formatEvent, isTrap } from '../../src/trace/events'
 import { simulate } from '../../src/sim/simulate'
 import EventLog from '../../src/components/EventLog.vue'
 import EnemyTable from '../../src/components/EnemyTable.vue'
@@ -63,5 +63,26 @@ describe('fish list highlight', () => {
   it('EnemyTable shall show the 抵達目的地 phase in red.', () => {
     const w = mount(EnemyTable, { props: { enemies: [{ id: 'F1', phase: 'arrived', cell: 'Y' }] } })
     expect(w.get('[data-testid="phase"]').classes()).toContain('text-red-600')
+  })
+})
+
+describe('exit events', () => {
+  it('formatEvent shall write the start and the end of leaving the water.', () => {
+    expect(formatEvent({ kind: 'exitStart', fish: 'F1', from: 'A', to: 'D' })).toBe(
+      'F1 (A -> D) 出水開始',
+    )
+    expect(formatEvent({ kind: 'exit', fish: 'F1', from: 'A', to: 'D' })).toBe(
+      'F1 (A -> D) 出水完成',
+    )
+  })
+
+  it('EnemyTable shall show a fish leaving the water as 出水中 with its count.', () => {
+    const w = mount(EnemyTable, {
+      props: {
+        enemies: [{ id: 'F1', phase: 'exiting', cell: 'D', progress: { done: 5, total: 20 } }],
+      },
+    })
+    expect(w.text()).toContain('出水中')
+    expect(w.text()).toContain('5/20')
   })
 })

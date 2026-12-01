@@ -16,6 +16,8 @@ import type {
 import type { PlayerCell, Scenario } from '../scenario/scenario'
 
 const ENTER_TICKS = 8
+/** Ticks from deciding to leave the water to starting the walk from D. */
+const EXIT_TICKS = 20
 export const ATTEMPT_TICKS = 120
 
 /** Ticks of attempt cycle `k` (1-based) since the fish last entered the water: the third is one tick longer. */
@@ -82,7 +84,11 @@ const EXIT_WALK = walkPath(
 const crossingTicks = (distance: number) => Math.ceil(distance * WALK_TICKS - 1e-9)
 
 type Action =
-  { kind: 'edge'; cell: CellId } | { kind: 'entered' } | { kind: 'arrive' } | { kind: 'attempt' }
+  | { kind: 'edge'; cell: CellId }
+  | { kind: 'entered' }
+  | { kind: 'arrive' }
+  | { kind: 'attempt' }
+  | { kind: 'exited'; from: WaterCellId }
 
 interface Fish {
   id: string
@@ -96,6 +102,8 @@ interface Fish {
   cycle: number
   /** Tick the fish started entering the water, while `entering`. */
   enteringSince: number
+  /** Tick the fish started leaving the water, while `exiting`. */
+  exitingSince: number
   /** The walk under way, its start tick, and the next crossing to reach. */
   walk?: { path: WalkPath; start: number; next: number }
   due: number | null
@@ -190,6 +198,7 @@ export class Simulation {
       nextAttempt: 0,
       cycle: 0,
       enteringSince: 0,
+      exitingSince: 0,
       due: f.enterTick,
       action: { kind: 'edge', cell: 'C' },
     }))
@@ -267,6 +276,7 @@ export class Simulation {
       if (action.kind === 'edge') this.atEdge(f, t, action.cell)
       else if (action.kind === 'entered') this.entered(f, t)
       else if (action.kind === 'arrive') this.arrive(f)
+      else if (action.kind === 'exited') this.exited(f, t, action.from)
       else this.attempt(f, t)
     }
     if (this.inputTicks[this.nextInput] === t) {
@@ -295,6 +305,7 @@ export class Simulation {
       const e: EnemyState = { id: f.id, phase: f.phase, cell: f.cell }
       if (f.phase === 'swimming' && f.target) e.target = f.target
       if (f.phase === 'entering') e.progress = { done: t - f.enteringSince, total: ENTER_TICKS }
+      if (f.phase === 'exiting') e.progress = { done: t - f.exitingSince, total: EXIT_TICKS }
       if (f.phase === 'walking' && f.walk) {
         const { path, start } = f.walk
         e.walk = { points: path.points, start, end: start + pathLength(path.points) * WALK_TICKS }
@@ -333,7 +344,11 @@ export class Simulation {
             : f.phase === 'inWater' || f.phase === 'swimming'
               ? `${rel(f.nextAttempt)}c${Math.min(f.cycle, 4)}`
               : '',
-          f.phase === 'entering' ? rel(f.enteringSince) : '',
+          f.phase === 'entering'
+            ? rel(f.enteringSince)
+            : f.phase === 'exiting'
+              ? rel(f.exitingSince)
+              : '',
           f.walk ? `${f.walk.path.name}${f.walk.next}@${rel(f.walk.start)}` : '',
         ].join(','),
       )
@@ -466,13 +481,13 @@ export class Simulation {
           this.events.push({ kind: 'swimOk', fish: f.id, from: cell, to: next })
           return
         }
-        // The only land cell is D, so every exit lands at D's centre.
+        // The only land cell is D, so every exit lands at D's centre, where the fish waits to walk.
         this.marks[cell] = null
-        f.phase = 'walking'
+        f.phase = 'exiting'
         f.cell = next
-        f.walk = { path: EXIT_WALK, start: t, next: 0 }
-        this.walkOn(f)
-        this.events.push({ kind: 'exit', fish: f.id, from: cell, to: next })
+        f.exitingSince = t
+        this.schedule(f, t + EXIT_TICKS, { kind: 'exited', from: cell })
+        this.events.push({ kind: 'exitStart', fish: f.id, from: cell, to: next })
         return
       }
     }
@@ -484,6 +499,13 @@ export class Simulation {
       this.schedule(f, f.nextAttempt, { kind: 'attempt' })
     }
     this.events.push({ kind: 'swimFail', fish: f.id, cell })
+  }
+
+  private exited(f: Fish, t: number, from: WaterCellId) {
+    f.phase = 'walking'
+    f.walk = { path: EXIT_WALK, start: t, next: 0 }
+    this.walkOn(f)
+    this.events.push({ kind: 'exit', fish: f.id, from, to: f.cell! })
   }
 
   private arrive(f: Fish) {

@@ -27,7 +27,7 @@ const prisonPlan: Scenario = {
 describe('runToEnd', () => {
   it('runToEnd shall report the first fish to reach Y and the tick it does.', () => {
     const out = runToEnd(Simulation.from(handScenario))
-    expect(out.escape).toEqual({ tick: 623, fish: 'F3' })
+    expect(out.escape).toEqual({ tick: 631, fish: 'F4' })
   })
 
   it('When no fish escapes, runToEnd shall stop once the state repeats after the last input.', () => {
@@ -50,7 +50,7 @@ describe('Simulation', () => {
     const b = a.clone()
     runToEnd(b)
     expect(a.tick).toBe(at)
-    expect(runToEnd(a).escape).toEqual({ tick: 623, fish: 'F3' })
+    expect(runToEnd(a).escape).toEqual({ tick: 631, fish: 'F4' })
   })
 
   it('An action added to a clone shall apply to that clone only.', () => {
